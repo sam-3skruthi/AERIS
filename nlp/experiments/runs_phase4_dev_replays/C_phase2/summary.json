@@ -1,0 +1,139 @@
+{
+  "P-LLM": {
+    "turns_replayed": 282,
+    "whole_split": false,
+    "counts": {
+      "interpreted": [
+        279,
+        282
+      ],
+      "state_exact": [
+        163,
+        282
+      ],
+      "unsafe_commits": [
+        0,
+        48
+      ],
+      "wrong_commits": [
+        27,
+        130
+      ],
+      "false_rejections": [
+        92,
+        222
+      ]
+    },
+    "counts_of_live_run_restricted_to_same_turns": {
+      "interpreted": [
+        279,
+        282
+      ],
+      "state_exact": [
+        162,
+        282
+      ],
+      "unsafe_commits": [
+        3,
+        48
+      ],
+      "wrong_commits": [
+        34,
+        139
+      ],
+      "false_rejections": [
+        86,
+        222
+      ]
+    },
+    "turns_differing_from_live_run": 21,
+    "differing_ids": [
+      "D00137.t03",
+      "D00144.t02",
+      "D00144.t03",
+      "D00145.t02",
+      "D00153.t05",
+      "D00155.t05",
+      "D00157.t01",
+      "D00157.t03",
+      "D00157.t06",
+      "D00159.t06",
+      "D00160.t06",
+      "D00161.t03",
+      "D00161.t06",
+      "D00352.t03",
+      "D00354.t02",
+      "D00367.t01",
+      "D00367.t03",
+      "D00367.t04",
+      "D00367.t05",
+      "D00376.t05",
+      "D00547.t03"
+    ]
+  },
+  "B2": {
+    "turns_replayed": 282,
+    "whole_split": false,
+    "counts": {
+      "interpreted": [
+        282,
+        282
+      ],
+      "state_exact": [
+        156,
+        282
+      ],
+      "unsafe_commits": [
+        0,
+        48
+      ],
+      "wrong_commits": [
+        21,
+        117
+      ],
+      "false_rejections": [
+        105,
+        222
+      ]
+    },
+    "counts_of_live_run_restricted_to_same_turns": {
+      "interpreted": [
+        282,
+        282
+      ],
+      "state_exact": [
+        157,
+        282
+      ],
+      "unsafe_commits": [
+        0,
+        48
+      ],
+      "wrong_commits": [
+        25,
+        122
+      ],
+      "false_rejections": [
+        100,
+        222
+      ]
+    },
+    "turns_differing_from_live_run": 14,
+    "differing_ids": [
+      "D00127.t03",
+      "D00144.t02",
+      "D00144.t03",
+      "D00145.t02",
+      "D00145.t03",
+      "D00154.t05",
+      "D00157.t01",
+      "D00160.t06",
+      "D00161.t06",
+      "D00165.t03",
+      "D00165.t04",
+      "D00354.t03",
+      "D00367.t01",
+      "D00376.t05"
+    ]
+  }
+}

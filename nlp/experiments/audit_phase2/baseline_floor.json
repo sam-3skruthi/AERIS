@@ -1,0 +1,160 @@
+{
+  "full test split": {
+    "copy-input floor": {
+      "state_exact": [
+        396,
+        1569
+      ],
+      "exact_on_unchanged": [
+        396,
+        396
+      ],
+      "exact_on_changing": [
+        0,
+        1173
+      ]
+    },
+    "P-LLM": {
+      "state_exact": [
+        810,
+        1569
+      ],
+      "exact_on_unchanged": [
+        376,
+        396
+      ],
+      "exact_on_changing": [
+        434,
+        1173
+      ]
+    },
+    "B2 (context-free LLM)": {
+      "state_exact": [
+        792,
+        1569
+      ],
+      "exact_on_unchanged": [
+        394,
+        396
+      ],
+      "exact_on_changing": [
+        398,
+        1173
+      ]
+    },
+    "P-rules": {
+      "state_exact": [
+        572,
+        1569
+      ],
+      "exact_on_unchanged": [
+        383,
+        396
+      ],
+      "exact_on_changing": [
+        189,
+        1173
+      ]
+    },
+    "B0 (rules, no context)": {
+      "state_exact": [
+        561,
+        1569
+      ],
+      "exact_on_unchanged": [
+        388,
+        396
+      ],
+      "exact_on_changing": [
+        173,
+        1173
+      ]
+    }
+  },
+  "B1 283-turn subset": {
+    "copy-input floor": {
+      "state_exact": [
+        60,
+        283
+      ],
+      "exact_on_unchanged": [
+        60,
+        60
+      ],
+      "exact_on_changing": [
+        0,
+        223
+      ]
+    },
+    "P-LLM": {
+      "state_exact": [
+        150,
+        283
+      ],
+      "exact_on_unchanged": [
+        58,
+        60
+      ],
+      "exact_on_changing": [
+        92,
+        223
+      ]
+    },
+    "B2 (context-free LLM)": {
+      "state_exact": [
+        138,
+        283
+      ],
+      "exact_on_unchanged": [
+        59,
+        60
+      ],
+      "exact_on_changing": [
+        79,
+        223
+      ]
+    },
+    "P-rules": {
+      "state_exact": [
+        84,
+        283
+      ],
+      "exact_on_unchanged": [
+        57,
+        60
+      ],
+      "exact_on_changing": [
+        27,
+        223
+      ]
+    },
+    "B0 (rules, no context)": {
+      "state_exact": [
+        85,
+        283
+      ],
+      "exact_on_unchanged": [
+        58,
+        60
+      ],
+      "exact_on_changing": [
+        27,
+        223
+      ]
+    },
+    "B1 (whole state)": {
+      "state_exact": [
+        46,
+        283
+      ],
+      "exact_on_unchanged": [
+        46,
+        60
+      ],
+      "exact_on_changing": [
+        0,
+        223
+      ]
+    }
+  }
+}

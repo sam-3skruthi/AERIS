@@ -1,0 +1,24 @@
+\begin{tikzpicture}[font=\footnotesize, node distance=6mm and 5mm,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=11mm, text width=23mm},
+  det/.style={box, fill=blue!6}, llm/.style={box, fill=orange!18, thick},
+  io/.style={box, fill=gray!10}, arr/.style={-{Latex[length=2mm]}, thick}]
+\node[io] (op) {Operator instruction\\(text or confirmed transcript)};
+\node[llm, right=of op] (int) {\textbf{Interpreter}\\Rule grammar or Qwen3-4B\\produces a reading};
+\node[det, right=of int] (res) {\textbf{Resolver}\\references, time, vocabulary\\produces a request};
+\node[det, right=of res] (eng) {\textbf{State engine}\\builds a candidate state};
+\node[det, right=of eng] (val) {\textbf{Validator}\\17 rules, 8 conflict classes};
+\node[det, below=9mm of val] (com) {\textbf{Commit}\\new immutable version and diff};
+\node[io, below=9mm of res] (rej) {State unchanged:\\clarification, unsupported,\\conflict report or not understood};
+\node[det, below=9mm of int] (ctx) {\textbf{Dialogue context}\\recent turns, salience, open question};
+\node[io, below=9mm of op] (store) {\textbf{Mission state} and turn history};
+\draw[arr] (op) -- (int); \draw[arr] (int) -- (res); \draw[arr] (res) -- (eng); \draw[arr] (eng) -- (val);
+\draw[arr] (val) -- node[right]{valid} (com);
+\draw[arr] (val.south west) -- (rej.north east);
+\draw[arr] (res) -- (rej);
+\draw[arr, dashed] (ctx) -- (int);
+\draw[arr, dashed] (ctx.north east) -- (res.south west);
+\draw[arr] (com.south) -- ++(0,-11mm) -| (store.south);
+\draw[arr, dashed] (store) -- (ctx);
+\node[font=\scriptsize, align=left, anchor=north west] at ([yshift=-14mm]ctx.south west)
+ {Orange: the only learned component. Blue: deterministic code. Dashed: context reads.};
+\end{tikzpicture}

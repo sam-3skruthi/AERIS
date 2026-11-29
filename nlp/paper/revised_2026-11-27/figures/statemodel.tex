@@ -1,0 +1,14 @@
+\begin{tikzpicture}[font=\scriptsize,
+  box/.style={draw, rounded corners=2pt, align=center, text width=28mm, minimum height=9mm, fill=blue!6},
+  arr/.style={-{Latex[length=1.6mm]}}]
+\node[box, text width=48mm, fill=blue!14] (m) at (0,0) {\textbf{MissionState} (immutable)\\identifier and version number};
+\node[box] (t) at (-2.3,-1.35) {Tasks\\action, role, priority, status};
+\node[box] (c) at (2.3,-1.35) {Constraints\\kind and lifecycle};
+\node[box] (r) at (-2.3,-2.6) {Resources\\operator-stated UAVs};
+\node[box] (e) at (2.3,-2.6) {Spatial entities\\and relations};
+\node[box] (w) at (-2.3,-3.85) {Temporal windows};
+\node[box] (d) at (2.3,-3.85) {Task dependencies};
+\draw (m.south) -- (0,-3.85);
+\foreach \n in {t,r,w} \draw[arr] (0,0 |- \n) -- (\n.east);
+\foreach \n in {c,e,d} \draw[arr] (0,0 |- \n) -- (\n.west);
+\end{tikzpicture}

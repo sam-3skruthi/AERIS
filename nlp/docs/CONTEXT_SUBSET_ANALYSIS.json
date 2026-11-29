@@ -1,0 +1,160 @@
+{
+  "primary": "pronoun_coreference",
+  "shared_turns": 1569,
+  "subsets": {
+    "pronoun_coreference": {
+      "definition": "turns the dataset labels as coreference (anaphoric reference to an earlier object)",
+      "n": 312,
+      "contextual_correct": 129,
+      "ablated_correct": 101,
+      "contextual_acc": 0.41346153846153844,
+      "ablated_acc": 0.32371794871794873,
+      "contextual_ci": [
+        0.36019298561095897,
+        0.46883523613057226
+      ],
+      "ablated_ci": [
+        0.27421529104516423,
+        0.3775088643542513
+      ],
+      "discordant_contextual_only": 47,
+      "discordant_ablated_only": 19,
+      "diff": 0.08974358974358974,
+      "diff_ci": [
+        0.03846153846153849,
+        0.14102564102564102
+      ],
+      "p_mcnemar_exact": 0.0007561070639613921
+    },
+    "ellipsis": {
+      "definition": "turns realised from an elliptical template (verb or target omitted)",
+      "n": 32,
+      "contextual_correct": 21,
+      "ablated_correct": 21,
+      "contextual_acc": 0.65625,
+      "ablated_acc": 0.65625,
+      "contextual_ci": [
+        0.4831077350878594,
+        0.7958976664567146
+      ],
+      "ablated_ci": [
+        0.4831077350878594,
+        0.7958976664567146
+      ],
+      "discordant_contextual_only": 1,
+      "discordant_ablated_only": 1,
+      "diff": 0.0,
+      "diff_ci": [
+        -0.09375,
+        0.09375
+      ],
+      "p_mcnemar_exact": 1.0
+    },
+    "follow_up_modification": {
+      "definition": "turns that modify an object introduced in an earlier turn",
+      "n": 288,
+      "contextual_correct": 108,
+      "ablated_correct": 53,
+      "contextual_acc": 0.375,
+      "ablated_acc": 0.1840277777777778,
+      "contextual_ci": [
+        0.32107692385803566,
+        0.4322139023983994
+      ],
+      "ablated_ci": [
+        0.1435336670846804,
+        0.23284036595241925
+      ],
+      "discordant_contextual_only": 59,
+      "discordant_ablated_only": 4,
+      "diff": 0.1909722222222222,
+      "diff_ci": [
+        0.14236111111111113,
+        0.23958333333333337
+      ],
+      "p_mcnemar_exact": 1.3821257506541063e-13
+    },
+    "override": {
+      "definition": "turns that explicitly supersede an existing restriction",
+      "n": 48,
+      "contextual_correct": 23,
+      "ablated_correct": 20,
+      "contextual_acc": 0.4791666666666667,
+      "ablated_acc": 0.4166666666666667,
+      "contextual_ci": [
+        0.34471090015787464,
+        0.6167100436401562
+      ],
+      "ablated_ci": [
+        0.28849459734577015,
+        0.5571891778463536
+      ],
+      "discordant_contextual_only": 3,
+      "discordant_ablated_only": 0,
+      "diff": 0.0625,
+      "diff_ci": [
+        0.0,
+        0.14583333333333331
+      ],
+      "p_mcnemar_exact": 0.25
+    },
+    "pending_clarification": {
+      "definition": "turns that answer a clarification question asked in the previous turn",
+      "n": 60,
+      "contextual_correct": 0,
+      "ablated_correct": 0,
+      "contextual_acc": 0.0,
+      "ablated_acc": 0.0,
+      "contextual_ci": [
+        -6.938893903907228e-18,
+        0.06017393047793289
+      ],
+      "ablated_ci": [
+        -6.938893903907228e-18,
+        0.06017393047793289
+      ],
+      "discordant_contextual_only": 0,
+      "discordant_ablated_only": 0,
+      "diff": 0.0,
+      "diff_ci": [
+        0.0,
+        0.0
+      ],
+      "p_mcnemar_exact": 1.0
+    },
+    "intervening_dialogue": {
+      "definition": "turns in long dialogues where other material intervenes before the referenced object",
+      "n": 120,
+      "contextual_correct": 83,
+      "ablated_correct": 56,
+      "contextual_acc": 0.6916666666666667,
+      "ablated_acc": 0.4666666666666667,
+      "contextual_ci": [
+        0.6041683512553176,
+        0.7672738781732428
+      ],
+      "ablated_ci": [
+        0.3798276424616983,
+        0.5555737089420304
+      ],
+      "discordant_contextual_only": 30,
+      "discordant_ablated_only": 3,
+      "diff": 0.225,
+      "diff_ci": [
+        0.1416666666666666,
+        0.30833333333333335
+      ],
+      "p_mcnemar_exact": 1.4011748135089874e-06
+    }
+  },
+  "holm_adjusted": {
+    "follow_up_modification": 8.292754503924638e-13,
+    "intervening_dialogue": 7.005874067544937e-06,
+    "pronoun_coreference": 0.0030244282558455683,
+    "override": 0.75,
+    "ellipsis": 1.0,
+    "pending_clarification": 1.0
+  },
+  "contextual_run": "20261125T154024Z_llm_test",
+  "ablated_run": "20261125T154025Z_llm_nocontext_test"
+}

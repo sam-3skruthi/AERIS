@@ -1,0 +1,11 @@
+scenario_id,brief
+S01,"A coastal survey: several stretches of shoreline need looking at after a storm, and priorities change as you learn more."
+S02,"An industrial site inspection where one structure turns out to be unsafe to approach partway through."
+S03,"A search for a missing hiker across two adjacent areas, where you keep changing which area matters most."
+S04,"A delivery run to two remote stations, with a time window that moves."
+S05,"A perimeter patrol where a no-fly restriction is imposed, then later lifted by a supervisor."
+S06,"A survey where you assign specific drones to specific jobs, then reassign one."
+S07,"A night mission with a hard finish time, where tasks must be ordered relative to each other."
+S08,"A mission that starts simply, then you change your mind twice about the same task."
+S09,"An inspection where you ask for something the system cannot do, then settle for what it can."
+S10,"A routine mission where most of your instructions are small corrections to earlier ones."

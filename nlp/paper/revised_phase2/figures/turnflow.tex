@@ -1,0 +1,23 @@
+\begin{tikzpicture}[font=\scriptsize, node distance=3.6mm,
+  stp/.style={draw, rounded corners=2pt, align=center, text width=30mm, minimum height=6mm, fill=blue!6},
+  dec/.style={draw, diamond, aspect=2.6, align=center, inner sep=0.5pt, fill=yellow!12},
+  res/.style={draw, align=center, text width=24mm, minimum height=6mm, fill=gray!12},
+  arr/.style={-{Latex[length=1.6mm]}}]
+\node[stp] (a) {Interpret the instruction};
+\node[dec, below=of a] (b) {Parsed?};
+\node[dec, below=of b] (c) {Grounded?};
+\node[dec, below=of c] (d) {Structure OK?};
+\node[dec, below=of d] (e) {Rules pass?};
+\node[dec, below=of e] (f) {Diff empty?};
+\node[stp, below=of f, fill=green!14] (g) {COMMITTED: version $v{+}1$};
+\node[res, right=6mm of b] (ob) {Not understood};
+\node[res, right=6mm of c] (oc) {Clarify or unsupported};
+\node[res, right=6mm of d] (od) {Conflict report};
+\node[res, right=6mm of e] (oe) {Conflict report or question};
+\node[res, right=6mm of f] (of) {NO\_CHANGE};
+\foreach \x/\y in {a/b} \draw[arr] (\x)--(\y);
+\foreach \x/\y in {b/c,c/d,d/e} \draw[arr] (\x)--node[right]{yes}(\y);
+\draw[arr] (e)--node[right]{yes}(f); \draw[arr] (f)--node[right]{no}(g);
+\foreach \x/\y in {b/ob,c/oc,d/od,e/oe} \draw[arr] (\x)--node[above]{no}(\y);
+\draw[arr] (f)--node[above]{yes}(of);
+\end{tikzpicture}

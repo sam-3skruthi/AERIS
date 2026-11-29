@@ -1,0 +1,21 @@
+{
+  "label": "A_original_77ef1be",
+  "created_utc": "2026-11-28T17:49:48.729889+00:00",
+  "split": "dev",
+  "model_calls": 0,
+  "interpreter": "RuleBasedInterpreter (re-executed; no saved readings exist for this split)",
+  "validator_policy_mode": "recorded per dialogue",
+  "resolver": "ContextResolver(strict_salience=False)",
+  "protocol": "per turn; state resynced to gold after every turn",
+  "repository_head": "77ef1beabc3cce4840f309d3797acf9bbaf17760",
+  "source_tree_sha256": "c358b7e9d81bbaa0a9e3ffa339ec8bd5eff838e109c7f788e6aa67c26cd8c350",
+  "source_snapshot_sha256": "47c6c2821c86b4dbc2daea4d0e2f28eca29b24789c21244751d4fec2c95654a5",
+  "dataset_version": "mission-dialogue/v2",
+  "dataset": {
+    "manifest_sha256": "7cc8d854d1e73dba6d4476b5ee282c55e4c87d9c5906066c0c46f5dc972c3d3b",
+    "split_sha256": "fcedc990261e3728e8c6c83b303782ff5515f4bfb221c97ef141beb6e7b6dd26"
+  },
+  "preprocessing": "none (frozen split read as is)",
+  "script_sha256": "fd5438599c635744d4d479407d9b30bad37422931dbe8d0b403e2747ab0eb1e2",
+  "caveat": "project's own synthetic benchmark and gold labels; not independent human language"
+}

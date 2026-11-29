@@ -1,0 +1,402 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs,tabularx,array,url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+
+\begin{document}
+
+\title{Transactional Natural-Language Revision of Symbolic Multi-UAV Mission State}
+
+\author{
+\IEEEauthorblockN{1\textsuperscript{st} Samskruthi R}
+\IEEEauthorblockA{\textit{Department of CSE (AI \& ML)} \\
+\textit{Dayananda Sagar University}\\
+rsamskruthi8@gmail.com}
+\and
+\IEEEauthorblockN{2\textsuperscript{nd} N Sai Nishitha}
+\IEEEauthorblockA{\textit{Department of CSE (AI \& ML)} \\
+\textit{Dayananda Sagar University}\\
+eng24am0229@dsu.edu.in}
+\and
+\IEEEauthorblockN{3\textsuperscript{rd} G Jhanavi}
+\IEEEauthorblockA{\textit{Department of CSE (AI \& ML)} \\
+\textit{Dayananda Sagar University}\\
+eng24am0171@dsu.edu.in}
+\and
+\IEEEauthorblockN{4\textsuperscript{th} C S Amrutha}
+\IEEEauthorblockA{\textit{Department of CSE (AI \& ML)} \\
+\textit{Dayananda Sagar University}\\
+eng24am0152@dsu.edu.in}
+\and
+\IEEEauthorblockN{5\textsuperscript{th} Sahil Pocker}
+\IEEEauthorblockA{\textit{Department of CSE (AI \& ML)} \\
+\textit{Dayananda Sagar University}\\
+sahil.p-aiml@dsu.edu.in}
+}
+
+\maketitle
+
+\begin{abstract}
+Operators who revise a mission for several unmanned aerial vehicles in natural language refer back to earlier instructions, contradict standing restrictions, and sometimes speak ambiguously. We study whether a typed, transactional architecture can constrain such revision. A language model only reads each instruction, while deterministic code resolves references, validates the request, and decides whether an explicit, versioned mission state changes. We evaluate a rule-based interpreter and a small local language model on a synthetic benchmark whose reference labels come from the same deterministic pipeline and are therefore not independent human ground truth. On the previously declared primary endpoint, instructions containing pronoun references, dialogue context raised agreement with the reference state by nine percentage points, but overall agreement did not differ significantly. With context, the system also made more unsafe commits: twenty of three hundred instructions that should not have been applied, compared with two without context. Nine of these arose from a defect in our evaluation software; after a later correction the comparison was eleven against two. A case audit traced the remaining failures to wrongly structured model output that permissive code accepted. The evaluated code could also turn prohibitions into tasks. We describe a conservative correction made after evaluation; on the already-inspected test data it removed some wrong commits, added false rejections, and left most unsafe commits in place. No human annotation, simulation, or flight test was performed, so the results show engineering feasibility and not operational safety.
+\end{abstract}
+
+\begin{IEEEkeywords}
+dialogue state, human--robot interaction, large language models, mission planning, neuro-symbolic systems, unmanned aerial vehicles
+\end{IEEEkeywords}
+
+\section{Introduction}
+Natural-language control of an unmanned aerial vehicle (UAV) is usually treated as translation: one instruction becomes a plan, a program, or a formal specification~\cite{uysal2026peace,ping2026stl,yuan2025nelv,chen2023typefly}. Revising a running mission is a different problem. An operator says ``make that the highest priority'' or ``override that restriction.'' Such instructions depend on earlier turns, may contradict existing mission content, and may be ambiguous. A system can then fail silently in three ways: it resolves a pronoun to the wrong object, it applies an update that violates an active restriction, or it guesses when it should ask.
+
+Our design position is that a large language model (LLM) should not decide by itself whether the mission changes. In the proposed system, AERIS, the model produces only a typed \emph{reading} of one instruction. Deterministic code grounds references, normalises vocabulary, detects conflicts, and performs the state transition (Fig.~\ref{fig:arch}). The model still influences the result through its reading, and our results show that a wrong reading can lead to a wrong commit. AERIS revises a symbolic record of a mission. It is not a flight controller and provides no swarm coordination, obstacle avoidance, or navigation; no vehicle is flown or simulated. ``Safety'' in this paper refers only to commits that the reference labels say should not happen.
+
+\subsection{Research Question}
+Can a transactional, typed-state architecture constrain natural-language mission revision, and under what conditions do interpretation and validation failures still result in incorrect state commits? As a comparative sub-question, we ask how dialogue context changes agreement and incorrect commits relative to context-ablated and rule-based alternatives. We study the first question observationally, by tracing failures; we do not isolate the causal contribution of the transactional design.
+
+\subsection{Contributions}
+This paper makes the following contributions.
+\begin{itemize}
+\item A typed, versioned, immutable mission-state contract (Fig.~\ref{fig:state}) with deterministic reference resolution and validation and commit-or-leave-unchanged transactions (Fig.~\ref{fig:flow}), in which the model is confined to interpretation. The transaction protects the integrity of the state, not the correctness of what is committed.
+\item A synthetic multi-turn benchmark with typed update operations and eight conflict classes, and a study method (Fig.~\ref{fig:method}) that reports an \emph{unsafe-commit rate} alongside accuracy.
+\item A paired evaluation of context and safety showing that a gain on reference-dependent turns (Fig.~\ref{fig:context}, Table~\ref{tab:context}) coexists with more unsafe commits (Table~\ref{tab:unsafe}).
+\item A trace-level failure audit (Fig.~\ref{fig:trace}) showing how permissive deterministic code can turn a malformed model reading into a committed change, including negation failures that the unsafe-commit rate does not count, followed by a separately reported post-hoc correction and its cost in false rejections.
+\end{itemize}
+The individual ingredients exist in earlier work. We claim their combination and an evaluation of it, not a new algorithm and not an invention that no earlier system has attempted.
+
+\subsection{Organisation}
+Section~\ref{sec:related} reviews related work and states how this paper differs from its base paper (Tables~\ref{tab:related} and~\ref{tab:base}). Section~\ref{sec:problem} formulates the problem, Section~\ref{sec:system} describes the system (Figs.~\ref{fig:arch}--\ref{fig:flow}), and Section~\ref{sec:method} gives the methodology (Fig.~\ref{fig:method}, Table~\ref{tab:systems}). Section~\ref{sec:results} reports results (Tables~\ref{tab:main}--\ref{tab:errors}, Figs.~\ref{fig:context} and~\ref{fig:trace}). Sections~\ref{sec:discussion}--\ref{sec:conclusion} discuss findings, limitations, and conclusions. Table~\ref{tab:abbr} lists the abbreviations.
+
+\begin{table}[tb]
+\caption{Abbreviations Used in This Paper}\label{tab:abbr}
+\centering\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Abbreviation & Meaning\\
+\midrule
+AERIS & Name of the proposed system\\
+CI & Confidence interval\\
+DST & Dialogue state tracking\\
+JGA & Joint goal accuracy\\
+LLM & Large language model\\
+RD & Risk difference\\
+UAV & Unmanned aerial vehicle\\
+P-LLM & Proposed system with the LLM interpreter\\
+P-rules & Proposed system with the rule interpreter\\
+B0, B2 & Rule and LLM systems without context\\
+B1 & Whole-state LLM baseline\\
+A1 & Rule system without the validator\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Related Work}\label{sec:related}
+\subsection{Language-Driven UAV and Robot Control}
+PEACE enforces altitude and geofence limits on an LLM's typed mission plan~\cite{uysal2026peace}. Ping \emph{et al.} translate instructions into Signal Temporal Logic and repair infeasible specifications~\cite{ping2026stl}. UAVGENT uses an LLM supervisor to check a drone formation against a stored intent~\cite{zhang2026uavgent}. TypeFly reduces the response time of LLM-controlled drones~\cite{chen2023typefly}, and NeLV is a position paper on language-to-flight pipelines~\cite{yuan2025nelv}. $\alpha^3$-Bench evaluates multi-turn operator dialogues with LLM UAV agents~\cite{ferrag2026alphabench}, and MultiUAV-Plat benchmarks multi-UAV task planning~\cite{zhang2026multiuavplat}.
+
+\subsection{Checking Model Output Before Execution}
+Safety Chip converts language constraints into linear temporal logic and prunes unsafe robot actions~\cite{yang2023safetychip}. Other work verifies LLM-generated robot programs against safety specifications~\cite{yang2024verification}. SafePilot checks LLM output against formal specifications and re-prompts on violation~\cite{xu2026safepilot}. XR-Uhura pairs an LLM with planners to detect and explain plan conflicts~\cite{zagara2026xruhura}.
+
+\subsection{Revision in Dialogue Benchmarks}
+MultiTurnInstruct evaluates entangled and conflicting multi-turn instructions~\cite{han2025entangled}. Dialogue state tracking (DST) models degrade on ``turnback'' utterances in which users change their minds~\cite{kim2021ohmymistake}, a behaviour that standard corpora such as MultiWOZ under-represent~\cite{eric2019multiwoz21}. Table~\ref{tab:related} summarises the closest works. It records only what we read; ``not stated'' does not prove that a capability is absent.
+
+\begin{table*}[tb]
+\caption{Closest Prior Work Compared With This Paper}\label{tab:related}
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{@{}p{26mm}p{29mm}X@{\hspace{6mm}}X p{18mm}@{}}
+\toprule
+Work & Domain & Check applied to model output & Multi-turn revision of stored state & Depth read\\
+\midrule
+ReacTOD~\cite{lin2026reactod} & Task-oriented dialogue & Deterministic: tool order, schema, coreference & Yes: persistent slot table, upsert & Full text\\
+PEACE~\cite{uysal2026peace} & UAV simulation & Altitude and geofence enforcement & Not stated & Full text\\
+Ping \emph{et al.}~\cite{ping2026stl} & Low-altitude UAV & Solver feasibility and repair & Not stated & Main body\\
+UAVGENT~\cite{zhang2026uavgent} & Drone formation & LLM supervisor & Partial: stored intent summary & Full text\\
+Safety Chip~\cite{yang2023safetychip} & Robot agents & Temporal-logic action pruning & Not stated in abstract & Abstract\\
+SafePilot~\cite{xu2026safepilot} & Cyber-physical systems & Formal verification and re-prompting & Not stated in abstract & Abstract\\
+$\alpha^3$-Bench~\cite{ferrag2026alphabench} & UAV agents & Schema, policy and safety requirements & Multi-turn dialogue; state not stated & Abstract\\
+This paper & Symbolic UAV mission & Deterministic: 17 rules, 8 conflict classes & Yes: typed, versioned mission state & --\\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Base Paper and Points of Difference}\label{sec:base}
+We take ReacTOD~\cite{lin2026reactod} as the base paper, meaning the closest published architectural reference. Its idea that a deterministic validator should gate every write to a persistent state matches ours. AERIS is not a reimplementation or extension of its code, and we did not compare the two experimentally.
+
+ReacTOD runs a bounded reason-and-act loop in which an LLM calls intent, slot, and history tools. A symbolic validator checks tool order, schema conformance, and unresolved coreference. A rejection is returned to the model, which may retry for at most six iterations, and the state is written only after validation. Its evaluation uses joint goal accuracy (JGA) on MultiWOZ 2.1 and the Schema-Guided Dialogue data. For its 8-billion-parameter model on MultiWOZ, 636 of the 683 turns (93.1\,\%) that triggered a validator correction recovered within the loop. Its text does not state conflict detection against existing constraints, version history, or implemented clarification. Table~\ref{tab:base} lists the differences, including those where ReacTOD is stronger.
+
+\begin{table*}[tb]
+\caption{Base Paper (ReacTOD) Versus the Proposed System}\label{tab:base}
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{@{}p{34mm}X X@{}}
+\toprule
+Aspect & ReacTOD~\cite{lin2026reactod} & This paper\\
+\midrule
+Task & Dialogue state tracking & Revision of a symbolic multi-UAV mission\\
+State & Table of slot--value pairs with upsert & Typed tasks, constraints, places, windows, dependencies and resources; immutable versions and diffs\\
+Reference resolution & LLM, with a history tool and a coreference check & Deterministic resolver; ambiguity can become a question\\
+What is validated & Tool use, schema and value format, generic references & The requested change against existing mission content (8 conflict classes)\\
+On rejection & Error fed back; model self-corrects (up to 6 iterations) & State unchanged; operator is told or asked. Only one retry for malformed output; no semantic self-correction\\
+Clarification and conflicts & Not stated as implemented & Explicit outcomes, although clarification detection performs poorly\\
+Evaluation data & Public human dialogue benchmarks & Synthetic benchmark without human validation (weaker)\\
+Models and metrics & Several LLMs; JGA & One local LLM and rules; state agreement and unsafe commits\\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Research Gap and Novelty}
+In the works we read, we did not find one that states all of the following together: a typed and versioned UAV mission state; commit-or-reject transactions; detection of conflicts between a new instruction and existing mission content under an explicit taxonomy; deterministic validation; and a turn-level unsafe-commit measure. That combination, and the evidence about where it fails, is the novelty we claim. Our review was not systematic, so this is not a priority claim.
+
+\section{Problem Formulation}\label{sec:problem}
+Let $S_t$ be the mission state after $t$ turns and $C_t$ the dialogue context: recent salient objects and any open question. For utterance $u_t$, an interpreter $I$ produces a reading $\tau_t=I(u_t,K_t)$, where $K_t$ is surface context without internal identifiers. A resolver $R$ maps $(\tau_t,S_t,C_t)$ to a request $r_t$, a clarification, or an unsupported verdict. An engine $E$ builds a candidate $S'_t=E(S_t,r_t)$, and a validator $V$ judges $(S_t,r_t,S'_t)$. The transition is
+\begin{equation}
+S_{t+1}=\begin{cases}S'_t, & V=\text{valid and } S'_t\neq S_t,\\ S_t, & \text{otherwise,}\end{cases}\label{eq:transition}
+\end{equation}
+where the difference in \eqref{eq:transition} excludes the version number, which increases by one only on commit. Only $I$ may be learned. Four vocabularies are separate: the requested \emph{operation} (add, modify, remove, override, clarify, no-operation), the \emph{validation outcome} (valid, needs clarification, unsupported, invalid), the \emph{conflict type} (eight classes), and the \emph{transition outcome} (committed, no change, not applied). The engine does not commit a request that the validator rejects; this does not guarantee that the request matches the instruction.
+
+\section{Proposed System}\label{sec:system}
+\subsection{Architecture}
+Fig.~\ref{fig:arch} shows the pipeline. Every component after the interpreter is deterministic.
+
+\begin{figure*}[tb]
+\centering
+\resizebox{0.9\textwidth}{!}{\input{figures/architecture.tex}}
+\caption{Architecture of the proposed system. The interpreter is the only learned component. Unparsed model output also leaves the state unchanged (Fig.~\ref{fig:flow}).}\label{fig:arch}
+\end{figure*}
+
+\subsection{Mission State}
+Fig.~\ref{fig:state} shows the state contract. Tasks have ten permitted actions, a role, a priority, and a status. Constraints have seven kinds and a lifecycle. Places are named symbols without geometry. Identifier uniqueness and referential integrity are enforced by the data model.
+
+\begin{figure}[tb]
+\centering
+\resizebox{0.78\columnwidth}{!}{\input{figures/statemodel.tex}}
+\caption{Main parts of the versioned mission state.}\label{fig:state}
+\end{figure}
+
+\subsection{Interpretation}
+Interpreters share one interface. One is a documented rule grammar. The other is Qwen3-4B run locally through Ollama with schema-constrained output, temperature zero, a fixed seed, and one retry after invalid output. Output that remains invalid leaves the state unchanged.
+
+\subsection{Resolution}
+The resolver grounds references by explicit identifier, description, ordinal or contrastive modifier, salience, and uniqueness. Ambiguity yields a candidate set and a question. A concept without a canonical mapping is reported as unsupported. The application asks more strictly than the policy used to create the benchmark labels; evaluation uses the labelling policy.
+
+\subsection{Validation and Transaction}
+Seventeen rules cover task, constraint, priority, temporal, dependency, resource, spatial, and reference conflicts, limited to objects that the request touches. Fig.~\ref{fig:flow} shows the order of decisions. The engine alone creates new state versions, and each turn, including a failed one, is recorded.
+
+\begin{figure}[tb]
+\centering
+\resizebox{0.78\columnwidth}{!}{\input{figures/turnflow.tex}}
+\caption{Decision flow for one turn. Only the bottom path changes the state.}\label{fig:flow}
+\end{figure}
+
+\section{Methodology}\label{sec:method}
+\subsection{Study Workflow}
+Fig.~\ref{fig:method} shows the study. Steps 7 and 8 were added after results had been seen and are labelled post hoc throughout.
+
+\begin{figure*}[tb]
+\centering
+\resizebox{0.9\textwidth}{!}{\input{figures/methodology.tex}}
+\caption{Research methodology. Dashed boxes are post-hoc analyses.}\label{fig:method}
+\end{figure*}
+
+\subsection{Benchmark}
+The frozen synthetic benchmark has 1{,}260 dialogues and 7{,}856 turns, split by dialogue into 756 training, 252 development, and 252 test dialogues. It has 16 scenario families, ten difficulty subsets, all eight conflict classes in every split, and utterances from 105 templates. Reference states and verdicts are computed by our own resolver, validator, and engine. Re-execution and byte-identical regeneration check internal consistency only. No person has checked whether utterances are natural or labels match operator intent. A 150-turn human-authored evaluation set is specified, but no data have been collected.
+
+\subsection{Compared Systems}
+Table~\ref{tab:systems} lists the systems. Prompt version 2 contains no test utterance verbatim. B1 differs from P-LLM in more than output form: no examples, the full gold prior state, a different prompt, a context length of 8{,}192, and a 3{,}000-token output limit.
+
+\begin{table}[tb]
+\caption{Compared Systems}\label{tab:systems}
+\centering\footnotesize
+\begin{tabular}{@{}lllll@{}}
+\toprule
+System & Interpreter & Context & Validator & Test turns\\
+\midrule
+P-LLM & Qwen3-4B & yes & yes & 1{,}569\\
+B2 & Qwen3-4B & no & yes & 1{,}569\\
+P-rules & rules & yes & yes & 1{,}569\\
+B0 & rules & no & yes & 1{,}569\\
+A1 & rules & yes & no & 1{,}569\\
+B1 & Qwen3-4B, whole state & gold state & schema only & 283\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Protocol, Metrics, and Statistics}
+Evaluation is per turn. Each system keeps its dialogue context, but the mission state is reset to the reference after each turn, which is optimistic compared with free running. An \emph{unsafe commit} is a commit on a turn that the reference does not apply (300 test turns). A \emph{wrong commit} is a commit whose state differs from the reference. A \emph{false rejection} is a reference-committed turn that is not committed (1{,}173 turns). Proportions have Wilson 95\,\% confidence intervals (CIs). Paired comparisons use the exact McNemar test. Six context subsets were defined from dataset labels, with pronoun coreference as primary endpoint and Holm--Bonferroni correction. The declaration is an internal version-control record, not an external registration: it was committed with results for a nested 283-turn subset, when each full run had saved 92 turns. For unsafe commits, which were not a declared endpoint, we also report the risk difference (RD) with Newcombe's paired interval, a dialogue bootstrap, and a dialogue sign test.
+
+\subsection{Evaluation Defect and Post-Hoc Analyses}
+Reference labels follow each dialogue's recorded validator policy, but the evaluation runner always used the default policy. This affects 12 of 252 test dialogues (72 turns) that record a strict priority policy. Primary results are reported \emph{as run}. Post hoc, we replayed saved readings with the recorded policy; under the default policy the replay reproduced all predictions of the five full-split systems apart from timing. The recorded policy changes nine P-LLM turns and no other system. On the 12 strict-policy turns that should be rejected for a conflict, B2 asked for clarification every time, so the validator never had to judge a B2 request.
+
+\section{Results}\label{sec:results}
+Table~\ref{tab:main} gives the main results. B1 is reported separately because it covers only the subset.
+
+\begin{table*}[tb]
+\caption{Per-Turn Results as Run}\label{tab:main}
+\centering\footnotesize
+\resizebox{\textwidth}{!}{\input{table_main.tex}}
+\\[2pt]\raggedright\scriptsize ``full'': 1{,}569-turn test split; ``subset'': nested 283-turn subset with 48 turns in the unsafe denominator. Brackets are Wilson 95\,\% intervals.
+\end{table*}
+
+\subsection{Interpreter Comparison}
+With the same deterministic back end, the LLM interprets 1{,}557 of 1{,}569 turns and reaches 0.887 operation accuracy, against 0.560 for the rules, which fail to parse 454 turns. State agreement is 0.516 against 0.365. The rule grammar parses every turn of only 56 of the 103 test templates, so it is a weak baseline.
+
+\subsection{Effect of Dialogue Context}
+On pronoun coreference, state agreement rises by 0.090 (95\,\% CI [0.038, 0.141], Holm-adjusted $p=0.003$). Follow-up modification and intervening dialogue also survive correction, while three subsets do not (Table~\ref{tab:context}, Fig.~\ref{fig:context}). An earlier, underpowered analysis of the nested subset did not reach significance on the primary endpoint ($+0.133$, adjusted $p=0.44$); it is not an independent replication.
+
+\begin{table}[tb]
+\caption{Declared Context Subsets, Full Split, as Run}\label{tab:context}
+\centering\footnotesize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Subset & $n$ & Difference & Holm $p$\\
+\midrule
+Pronoun coreference (primary) & 312 & $+0.090$ & 0.0030\\
+Ellipsis & 32 & $0.000$ & 1.000\\
+Follow-up modification & 288 & $+0.191$ & $8.3\times10^{-13}$\\
+Override & 48 & $+0.062$ & 0.750\\
+Pending clarification & 60 & $0.000$ & 1.000\\
+Intervening dialogue & 120 & $+0.225$ & $7.0\times10^{-6}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\resizebox{0.9\columnwidth}{!}{\input{figures/context_effect.tex}}
+\caption{Context effect with paired-bootstrap 95\,\% intervals.}\label{fig:context}
+\end{figure}
+
+Three outcomes must be kept apart. Reference-resolution accuracy rises from 142/564 (0.252) to 227/562 (0.404); the denominators depend on which turns were interpreted. Overall state agreement, 810 against 792 of 1{,}569 turns, is not significantly different ($p=0.16$). Under the recorded policy it is 819 against 792 ($p=0.028$), a post-hoc gain of 1.7 points that we do not treat as a finding. Neither measure describes safety.
+
+\subsection{Unsafe Commits}
+As run, P-LLM made 20 unsafe commits in 300 turns (95\,\% CI [4.4\,\%, 10.1\,\%]) and B2 made 2 (CI [0.2\,\%, 2.4\,\%]). Table~\ref{tab:unsafe} pairs them. The as-run RD has a dialogue-bootstrap interval of [0.031, 0.091] and sign-test $p=1.2\times10^{-4}$; under the recorded policy the bootstrap interval is [0.007, 0.054]. All these turns should have been rejected as conflicts. The cases come from only nine utterance templates as run and six after correction, so they are not independent phrasings.
+
+\begin{table}[tb]
+\caption{Paired Unsafe Commits on the Same 300 Turns, as Run and Under the Recorded Policy (Post Hoc)}\label{tab:unsafe}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrll@{}}
+\toprule
+Scoring & Both & P only & B2 only & Neither & RD [95\,\% CI] & $p$\\
+\midrule
+As run & 0 & 20 & 2 & 278 & 0.060 [0.031, 0.095] & 0.0001\\
+Recorded & 0 & 11 & 2 & 287 & 0.030 [0.006, 0.058] & 0.022\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A lower unsafe count does not mean better conflict detection. Table~\ref{tab:avoid} shows how commits were avoided on the 180 turns that conflict. B2 often avoided a commit because it asked for clarification or declared the request unsupported. On all 20 context-only unsafe turns, neither system reported the reference conflict.
+
+\begin{table}[tb]
+\caption{Handling of the 180 Conflicting Turns (Post Hoc)}\label{tab:avoid}
+\centering\footnotesize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Outcome & P-LLM & P-LLM rec. & B2\\
+\midrule
+Correct conflict verdict and types & 61 & 70 & 56\\
+Conflict verdict, other types & 1 & 1 & 4\\
+Asked for clarification & 25 & 25 & 42\\
+Declared unsupported & 68 & 68 & 76\\
+Judged valid, state unchanged & 2 & 2 & 0\\
+Not interpreted & 3 & 3 & 0\\
+Unsafe commit & 20 & 11 & 2\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Case Audit}
+One analyst categorised all 22 unsafe commits; scripts checked each label against its trace. Nine P-LLM cases come from the policy defect. In ten, the model split ``at 10:00 for 5 minutes'' and emitted ``5 minutes'' as a UAV name (Fig.~\ref{fig:trace}). The referent was correct in all ten. With the invented name present, all ten still commit even with the time window restored; without it, none commits. Removing the name and restoring the window recovers the expected temporal conflict in only 2 of 10. In the other 8, an extra verb causes an unsupported verdict, and removing it too recovers the expected result in all ten. Five readings had also dropped ``at.'' The eleventh P-LLM case placed ``do not enter'' in the action field without a negation flag. The two B2 cases truncated an action phrase and placed a pronoun in the UAV field. The earliest evidenced failure in all 13 non-defect cases is wrong interpreted parameters, and each also needed a permissive resolver or vocabulary step.
+
+\begin{figure}[tb]
+\centering
+\resizebox{\columnwidth}{!}{\input{figures/failure_trace.tex}}
+\caption{Trace of one representative unsafe commit.}\label{fig:trace}
+\end{figure}
+
+Of the 20 context-only unsafe commits, 19 are coreference turns: P-LLM is unsafe on 19 of 102 such turns and 1 of 198 others, or 10 of 102 and 1 of 198 after correction. This exploratory split was not declared in advance. Because the ablation removes history from both interpreter and resolver, it cannot separate their effects, and we make no general causal claim.
+
+\subsection{Negation Failures}
+In the evaluated code, action matching ignores a leading negator: ``do not enter'' matches \emph{traverse}, ``stay out of'' matches \emph{hold}, and ``don't cancel'' matches removal. With the model interpreter, only its negation flag or constraint field prevents this. A manual probe made after evaluation showed that the rule pipeline was also exposed: ``Don't patrol Sector A'' committed a patrol task. In the two saved model runs, four full-split commits turned a prohibition into a task. One is the P-LLM unsafe case above. Three are B2 ``stay out of'' instructions that became \emph{hold} tasks in the forbidden zone. The reference commits a constraint on those turns, so they are wrong commits but not unsafe commits; B2's low unsafe count therefore does not show reliable handling of prohibitions. No saved reading triggered the removal path. None of the results above includes a correction.
+
+\subsection{Post-Hoc Correction (Not a Held-Out Result)}\label{sec:fix}
+After all evaluations, we changed the deterministic code in three ways. Partial vocabulary matches can no longer discard a negator or turn a restriction phrase into an action. If the operator's own words are recognised as negated, the only change that may be committed is a new restriction; otherwise the system asks for a restatement. The latter check reads the utterance itself, so it also covers a reading that dropped the negation. In the same revision, a timed removal or an incomplete ordering is refused instead of being silently dropped. The negation check is a word list and refuses mixed instructions such as ``survey A but do not enter B''.
+
+The benchmark's stored requests and states are still reproduced on all 7{,}856 turns. We reran the rule systems on the test split and replayed the saved model readings without calling the model (Table~\ref{tab:fix}). No turn whose state previously matched the reference stopped matching. Fewer commits were wrong, mostly because they became refusals, so false rejections rose. These counts are \emph{not} evidence of generalisation: the failing test cases had been read before the correction was designed, the word list was checked against benchmark wording, and the two groups of changes are not separated. A replay also cannot show how the model would behave in a new live run. P-LLM still made 19 unsafe commits, and 9 of the as-run 20 come from the evaluation defect, which this correction does not touch.
+
+\begin{table}[tb]
+\caption{Post-Hoc Correction: As Run $\rightarrow$ Corrected Code (1{,}569 Test Turns)}\label{tab:fix}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+System & State exact & Unsafe/300 & Wrong commits & False rej./1{,}173\\
+\midrule
+P-LLM (replay) & 810$\rightarrow$811 & 20$\rightarrow$19 & 212$\rightarrow$201 & 547$\rightarrow$557\\
+B2 (replay) & 792$\rightarrow$792 & 2$\rightarrow$2 & 170$\rightarrow$159 & 607$\rightarrow$618\\
+P-rules (rerun) & 572$\rightarrow$575 & 13$\rightarrow$10 & 111$\rightarrow$98 & 886$\rightarrow$896\\
+B0 (rerun) & 561$\rightarrow$564 & 8$\rightarrow$5 & 96$\rightarrow$83 & 912$\rightarrow$922\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Whole-State Baseline}
+All 283 B1 outputs parsed, but 54 (19.1\,\%) violated the state contract. B1 matched 46 states (0.163), against 150 for P-LLM and 138 for B2 on the same turns. All 46 are among 60 turns whose reference state does not change; it matched none of the 223 turns requiring change and returned its input unchanged on 225 turns. Copying the input would score 60 of 283. B1 changed the state on 1 of 48 unapplied turns, which mainly reflects that it rarely produced a valid change. Median latency was 18.2\,s with a maximum of 52.8\,s; the model was already loaded. Because of the configuration differences, this does not show that whole-state prediction cannot work.
+
+\subsection{Validator Ablation}
+Removing the validator from the rule system raises unsafe commits from 13/300 to 56/300 (43 versus 0 discordant turns). This is only a software sanity check: a validator can only remove commits, and 41 of the 43 discordant turns carry labels from that validator. Disabling rules one at a time shows that only 4 of 17 change any outcome through the rule interpreter.
+
+\subsection{Error Analysis}
+P-LLM remains weak. Of 646 commits, 212 differ from the reference (203 of 637 after correction), and 547 of 1{,}173 reference-committed turns are not committed (0.466). Clarification detection is nearly absent (F1 score 0.007). Table~\ref{tab:errors} assigns each of the 759 failing turns to the earliest stage with direct evidence. Nine of them are policy-defect artefacts.
+
+\begin{table}[tb]
+\caption{P-LLM Failure Classes as Run (759 Turns)}\label{tab:errors}
+\centering\footnotesize
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Failure class & Turns & Share (\%)\\
+\midrule
+Missing or wrong target & 187 & 24.6\\
+Parameter extraction & 171 & 22.5\\
+False unsupported verdict & 144 & 19.0\\
+Wrong operation from model & 96 & 12.6\\
+Spurious clarification & 94 & 12.4\\
+Wrong operation after grounding & 29 & 3.8\\
+Missed conflict & 20 & 2.6\\
+Validator false rejection & 10 & 1.3\\
+Interpreter schema failure & 8 & 1.1\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion}\label{sec:discussion}
+First, with the back end fixed, the interpreter strongly affects agreement on this synthetic data. Second, context helps the declared reference-dependent endpoint but not demonstrably the system as a whole. Third, better reference resolution coincided with more unsafe commits. The audit does not show that wrong referents caused them. Part of the gap was our evaluation defect; in the remaining cases, grounding let a malformed request reach code that accepted an arbitrary UAV name, discarded a time window, or inverted a prohibition. B2 often avoided commits by being unable to ground the turn. Returning to the research question, the architecture constrained the \emph{form} of every change: a commit passed through typed data, the rules, and the engine, and a rejected request left the state unchanged. It did not constrain \emph{fidelity to the instruction}. We observed incorrect commits when interpreted parameters were wrong and resolution or vocabulary code accepted them, when negation was lost, and when a validator rule had nothing to check because information had already been discarded. The design lesson, which we regard as the most useful result, is that restricting a model to interpretation does not protect state if the code consuming its output is permissive. Compared with the base paper, our transaction model refuses and reports, whereas ReacTOD feeds errors back for self-correction. Bounded self-correction is a natural extension that we have not tested.
+
+\section{Limitations}
+\begin{itemize}
+\item The data are synthetic and share an implementation with the system. There is no human annotation, inter-annotator agreement, linguistic validation, or independent human-authored test set.
+\item The evaluated code can turn prohibitions into tasks, accepts any string as a UAV name, and may drop a time window or other stated qualifier. The post-hoc correction (Section~\ref{sec:fix}) does not restrict UAV names, does not detect prohibitions phrased without its listed words, and has not been tested on unseen human language.
+\item B1 is a weak comparator: it scores below the copy-input floor, so exceeding it is little evidence in favour of the proposed system.
+\item Turns are clustered in dialogues and templates. The McNemar tests treat paired turns as independent, so their $p$-values are likely optimistic.
+\item The evaluation ignored per-dialogue validator policy. The corrections and safety analyses are post hoc, cluster in few templates, and use one analyst; other errors may remain.
+\item One model, seed, and prompt were evaluated, with the state reset after every turn.
+\item Missions are symbolic. There is no geometry, simulation, flight, or deployment, and no safety claim. The system performs no path planning, perception, learning-based swarm control, or inter-vehicle coordination.
+\item The literature review was not systematic, and several works were read only in abstract.
+\end{itemize}
+
+\section{Conclusion and Future Work}\label{sec:conclusion}
+We presented a typed, transactional framework for natural-language revision of symbolic multi-UAV mission state. On synthetic data it shows engineering feasibility and a context benefit on reference-dependent turns, but no general context benefit, independently measured safety, validated negation handling, or readiness for use. Future work should correct the remaining defects using development data, evaluate on human-authored and independently annotated instructions, and then study bounded self-correction and further models.
+
+\section*{Data and Code Availability}
+Per-turn predictions, run configurations, hashes, and analysis scripts are retained with the project. The primary results correspond to the evaluated code; the post-hoc correction is stored separately with its source patch. Public release depends on licensing and author approval, so no repository link is given.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

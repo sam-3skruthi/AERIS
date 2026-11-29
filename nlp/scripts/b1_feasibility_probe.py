@@ -1,0 +1,184 @@
+"""Isolate the B1 bottleneck, then run a bounded feasibility experiment on the DEV split.
+
+    .venv/bin/python scripts/b1_feasibility_probe.py --out docs/B1_FEASIBILITY.md [--turns 8]
+
+Phase 1 (diagnosis) answers, with measurements rather than assumptions, which of these dominates:
+  * model-server availability / model not loaded,
+  * model reload caused by changing `num_ctx` between requests,
+  * constrained decoding against the large MissionState schema,
+  * output length (a whole state is re-emitted every turn),
+  * contention with other jobs on the same GPU.
+Each condition is timed twice; the second timing is reported, so a one-off model load does not
+count against a condition. Phase 2 runs a bounded number of DEV-split turns (never test) through
+the real B1 baseline and records latency, timeout rate, schema validity and output completeness.
+"""
+
+import argparse
+import json
+import statistics
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import httpx
+
+from missionstate.dataset import read_dialogues
+from missionstate.schema import MissionState
+
+ROOT = Path(__file__).resolve().parents[1]
+HOST = "http://localhost:11434"
+
+
+def server_state() -> dict:
+    out: dict = {"reachable": False}
+    try:
+        tags = httpx.get(f"{HOST}/api/tags", timeout=10).json()
+        out["reachable"] = True
+        out["models"] = [m["name"] for m in tags.get("models", [])]
+        ps = httpx.get(f"{HOST}/api/ps", timeout=10).json()
+        out["loaded"] = [{"name": m.get("name"), "context": m.get("context_length"),
+                          "processor": m.get("details", {}).get("family")} for m in ps.get("models", [])]  # fmt: skip
+    except (httpx.HTTPError, ValueError) as err:
+        out["error"] = f"{type(err).__name__}: {err}"
+    return out
+
+
+def other_gpu_jobs() -> list[str]:
+    try:
+        r = subprocess.run(["pgrep", "-fl", "run_eval.py|run_b1_baseline.py"],
+                           capture_output=True, text=True)  # fmt: skip
+        return [ln for ln in r.stdout.splitlines() if ln.strip()]
+    except OSError:
+        return []
+
+
+def timed(model: str, messages: list[dict], fmt, num_predict: int, num_ctx: int | None,
+          timeout: float) -> tuple[float | None, int, bool]:  # fmt: skip
+    opts = {"temperature": 0, "seed": 20260922, "num_predict": num_predict}
+    if num_ctx:
+        opts["num_ctx"] = num_ctx
+    body = {"model": model, "stream": False, "think": False, "messages": messages, "options": opts}
+    if fmt is not None:
+        body["format"] = fmt
+    t0 = time.time()
+    try:
+        r = httpx.post(f"{HOST}/api/chat", json=body, timeout=timeout)
+        dt = time.time() - t0
+        content = (r.json().get("message") or {}).get("content", "")
+        return dt, len(content), r.status_code == 200
+    except httpx.HTTPError:
+        return None, 0, False
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", default="qwen3:4b")
+    ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--turns", type=int, default=8, help="bounded DEV-split turns for phase 2")
+    ap.add_argument("--timeout", type=float, default=900.0)
+    a = ap.parse_args()
+
+    schema = MissionState.model_json_schema()
+    state0 = read_dialogues(ROOT / "data/processed/final_v1/splits/dev.jsonl")[0].states[0]
+    short_msgs = [{"role": "user", "content": "Return an empty mission state for mission M-1 at version 0."}]
+    long_msgs = [
+        {"role": "system", "content": "Output ONLY the complete updated mission state as JSON."},
+        {"role": "user", "content": f"CURRENT MISSION STATE:\n{state0.model_dump_json(indent=1)}\n\n"
+                                    "LATEST INSTRUCTION: Survey the northern ridge.\n\n"
+                                    "Output the complete updated mission state as JSON."},
+    ]  # fmt: skip
+
+    srv = server_state()
+    jobs = other_gpu_jobs()
+    conditions = [
+        ("short output, no schema", short_msgs, None, 120, None),
+        ("short output, MissionState schema", short_msgs, schema, 120, None),
+        ("long output, no schema", long_msgs, None, 1200, None),
+        ("long output, MissionState schema", long_msgs, schema, 1200, None),
+        ("long output, schema + num_ctx=8192", long_msgs, schema, 1200, 8192),
+    ]
+    results = []
+    if srv["reachable"]:
+        for label, msgs, fmt, npred, nctx in conditions:
+            timings = [timed(a.model, msgs, fmt, npred, nctx, a.timeout) for _ in range(2)]
+            dt, chars, ok = timings[-1]  # second run: model already loaded for this configuration
+            results.append({"condition": label, "seconds": round(dt, 1) if dt else None,
+                            "chars": chars, "ok": ok,
+                            "first_call_seconds": round(timings[0][0], 1) if timings[0][0] else None})  # fmt: skip
+            print(f"{label}: {results[-1]}", flush=True)
+
+    out = ["# B1 whole-state baseline: feasibility probe (generated by scripts/b1_feasibility_probe.py)\n",
+           f"Model `{a.model}` · per-request timeout {a.timeout:.0f}s · "
+           f"concurrent evaluation jobs during this probe: **{len(jobs)}**"
+           + (f" ({'; '.join(j.split()[0] for j in jobs)})" if jobs else ""),
+           "", "## Phase 0 — model server", "```", json.dumps(srv, indent=1)[:1200], "```", ""]  # fmt: skip
+    if not srv["reachable"]:
+        out.append("**Server unreachable — no measurement possible.** B1 remains NOT EVALUATED.")
+        a.out.write_text("\n".join(out) + "\n")
+        return 1
+
+    out += ["## Phase 1 — which bottleneck?\n",
+            "Each condition timed twice; the second timing is reported so a one-off model load is "
+            "not charged to the condition. `first_call_seconds` exposes reload cost.\n",
+            "| condition | 2nd call (s) | 1st call (s) | output chars | ok |", "|---|---|---|---|---|"]  # fmt: skip
+    for r in results:
+        out.append(f"| {r['condition']} | {r['seconds']} | {r['first_call_seconds']} | {r['chars']} | {r['ok']} |")
+
+    by = {r["condition"]: r for r in results}
+
+    def sec(k: str) -> float | None:
+        return by.get(k, {}).get("seconds")
+
+    verdict = []
+    if sec("short output, MissionState schema") and sec("short output, no schema"):
+        ratio = sec("short output, MissionState schema") / max(sec("short output, no schema"), 1e-9)
+        verdict.append(f"Schema constraint costs about {ratio:.1f}x on short output.")
+    if sec("long output, MissionState schema") and sec("short output, MissionState schema"):
+        ratio = sec("long output, MissionState schema") / max(sec("short output, MissionState schema"), 1e-9)
+        verdict.append(f"Going from short to full-state output costs about {ratio:.1f}x.")
+    if sec("long output, schema + num_ctx=8192") and sec("long output, MissionState schema"):
+        ratio = sec("long output, schema + num_ctx=8192") / max(sec("long output, MissionState schema"), 1e-9)
+        verdict.append(f"Overriding num_ctx costs about {ratio:.1f}x "
+                       "(a different context size forces the server to reload the model).")  # fmt: skip
+    out += ["", "**Reading:** " + (" ".join(verdict) if verdict else "not enough successful conditions to compare.")]
+
+    out += ["\n## Phase 2 — bounded feasibility run on the DEV split\n",
+            f"{a.turns} turns of the **development** split (never test, so nothing here can tune the "
+            "reported test results).\n"]  # fmt: skip
+    cmd = [sys.executable, "scripts/run_b1_baseline.py", "--split", "dev", "--per-family", "1",
+           "--max-turns", str(a.turns), "--timeout", str(a.timeout),
+           "--out", "experiments/runs_b1_feasibility"]  # fmt: skip
+    out += ["```", " ".join(cmd), "```", ""]
+    print("running phase 2:", " ".join(cmd), flush=True)
+    proc = subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT)
+    run_dirs = sorted((ROOT / "experiments/runs_b1_feasibility").glob("*")) if (ROOT / "experiments/runs_b1_feasibility").exists() else []
+    if run_dirs and (run_dirs[-1] / "predictions.jsonl").exists():
+        rows = [json.loads(x) for x in (run_dirs[-1] / "predictions.jsonl").read_text().splitlines() if x.strip()]
+        lat = [r["latency_ms"] / 1000 for r in rows]
+        timeouts = sum("timed out" in (r.get("error") or "") for r in rows)
+        out += [f"Turns attempted: **{len(rows)}** · run dir `{run_dirs[-1].relative_to(ROOT)}`\n",
+                "| metric | value |", "|---|---|",
+                f"| timed out | {timeouts}/{len(rows)} |",
+                f"| parsed as JSON | {sum(r['parsed'] for r in rows)}/{len(rows)} |",
+                f"| contract-valid state | {sum(r['parsed'] and not r['invalid_state'] for r in rows)}/{len(rows)} |",
+                f"| exact match with gold state | {sum(r['state_match'] for r in rows)}/{len(rows)} |",
+                f"| median latency (s) | {statistics.median(lat):.1f} |" if lat else "| median latency | n/a |",
+                f"| max latency (s) | {max(lat):.1f} |" if lat else "| max latency | n/a |"]  # fmt: skip
+        feasible = timeouts == 0 and rows
+        out += ["", ("**B1 is runnable under these conditions.** A full 283-turn subset would take "
+                     f"roughly {statistics.median(lat) * 283 / 3600:.1f} h at the median latency.")
+                if feasible else
+                "**B1 is NOT runnable under these conditions**; it remains NOT EVALUATED and no "
+                "performance figure is reported for it."]  # fmt: skip
+    else:
+        out += [f"Phase 2 produced no predictions (exit {proc.returncode}).", "```",
+                (proc.stderr or proc.stdout)[-800:], "```",
+                "**B1 remains NOT EVALUATED.**"]  # fmt: skip
+    a.out.write_text("\n".join(out) + "\n")
+    print(f"wrote {a.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

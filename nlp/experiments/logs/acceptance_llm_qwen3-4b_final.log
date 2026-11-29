@@ -1,0 +1,25 @@
+PASS API starts; interpreter structured[ollama:qwen3:4b]
+PASS 2 valid instruction committed 
+PASS 3/4 follow-up reference modifies existing task 
+FAIL 5 conflict rejected, state unchanged 
+FAIL 6 ambiguity -> clarification, state unchanged 
+FAIL 6b clarification answer completes the instruction 
+PASS 7 remove uniquely identified task 
+FAIL 8 explicit override 
+FAIL 8b task allowed after override 
+PASS 9 unsupported not a no-op, state unchanged 
+FAIL resource not dropped, no bogus entity 
+PASS 10 versioning + history monotone 10 turns, final v5
+PASS 10b historical version retrievable 
+[2026-11-23 23:04:43.158] [ctranslate2] [thread 2532921] [warning] Tip: experimental MPS backend is available and often 2x+ faster than CPU on Apple Silicon (varies by workload and hardware). Try device="mps".
+PASS 12 Whisper transcription 'Survey Zone A.'
+PASS 12b edited transcript goes through the same pipeline; provenance kept 'survey Zone D.' -> COMMITTED
+PASS 11 persistence: state identical after restart 
+PASS 11b persistence: history identical after restart 
+PASS 11c context survives restart COMMITTED
+2026-11-23 23:04:49.093 WARNING streamlit.runtime.scriptrunner_utils.script_run_context: Thread 'MainThread': missing ScriptRunContext! This warning can be ignored when running in bare mode.
+PASS 13 UI loads without exception 
+PASS 13b UI instruction reaches backend state 
+FAIL 13c UI shows conflict rejection 
+
+14/21 checks passed; failed: ['5 conflict rejected, state unchanged', '6 ambiguity -> clarification, state unchanged', '6b clarification answer completes the instruction', '8 explicit override', '8b task allowed after override', 'resource not dropped, no bogus entity', '13c UI shows conflict rejection']

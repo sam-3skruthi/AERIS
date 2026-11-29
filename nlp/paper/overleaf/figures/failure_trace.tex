@@ -1,0 +1,10 @@
+\begin{tikzpicture}[font=\scriptsize, node distance=3.5mm,
+  b/.style={draw, rounded corners=2pt, text width=76mm, align=left, inner sep=3pt},
+  arr/.style={-{Latex[length=1.6mm]}}]
+\node[b, fill=gray!10] (i) {\textbf{Instruction:} ``Schedule that one at 10:00 for 5 minutes.'' Gold: reject (temporal conflict).};
+\node[b, fill=orange!18, below=of i] (m) {\textbf{Model reading:} action = schedule; reference = that one; temporal = at 10:00; \textbf{resource = 5 minutes}};
+\node[b, fill=blue!6, below=of m] (r) {\textbf{Resolver:} reference grounded correctly to task T-3. ``5 minutes'' accepted as a UAV name. The resource branch returns early: action and time window are never read.};
+\node[b, fill=blue!6, below=of r] (v) {\textbf{Validator:} sees only a new resource; no window to conflict with; verdict VALID.};
+\node[b, fill=red!14, below=of v] (c) {\textbf{Result:} COMMITTED a UAV named ``5 minutes''. Unsafe commit.};
+\draw[arr] (i)--(m); \draw[arr] (m)--(r); \draw[arr] (r)--(v); \draw[arr] (v)--(c);
+\end{tikzpicture}

@@ -1,0 +1,21 @@
+{
+  "label": "D_phase3",
+  "created_utc": "2026-11-28T17:49:50.726260+00:00",
+  "split": "dev",
+  "model_calls": 0,
+  "interpreter": "RuleBasedInterpreter (re-executed; no saved readings exist for this split)",
+  "validator_policy_mode": "recorded per dialogue",
+  "resolver": "ContextResolver(strict_salience=False)",
+  "protocol": "per turn; state resynced to gold after every turn",
+  "repository_head": "77ef1beabc3cce4840f309d3797acf9bbaf17760",
+  "source_tree_sha256": "6d5f547046cf0611c7d352d6c240fb7a53884e565ef52fe2920822e8afca61f8",
+  "source_snapshot_sha256": "18946a6b3e03b1a28976d33a6454b50dd3e5d4251516b2bd2140b164e2e440e4",
+  "dataset_version": "mission-dialogue/v2",
+  "dataset": {
+    "manifest_sha256": "7cc8d854d1e73dba6d4476b5ee282c55e4c87d9c5906066c0c46f5dc972c3d3b",
+    "split_sha256": "fcedc990261e3728e8c6c83b303782ff5515f4bfb221c97ef141beb6e7b6dd26"
+  },
+  "preprocessing": "none (frozen split read as is)",
+  "script_sha256": "fd5438599c635744d4d479407d9b30bad37422931dbe8d0b403e2747ab0eb1e2",
+  "caveat": "project's own synthetic benchmark and gold labels; not independent human language"
+}

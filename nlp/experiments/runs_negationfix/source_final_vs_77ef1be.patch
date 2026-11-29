@@ -1,0 +1,3468 @@
+diff --git a/nlp/src/missionstate/api/app.py b/nlp/src/missionstate/api/app.py
+index 2cbeddc..3fccfd5 100644
+--- a/nlp/src/missionstate/api/app.py
++++ b/nlp/src/missionstate/api/app.py
+@@ -10,6 +10,7 @@ from fastapi import FastAPI, HTTPException
+ from pydantic import BaseModel, Field
+ 
+ from missionstate.orchestration import (
++    CorruptSessionError,
+     MissionOrchestrator,
+     SessionStore,
+     TurnRecord,
+@@ -76,6 +77,8 @@ def create_app(orchestrator: MissionOrchestrator | None = None) -> FastAPI:
+             orch.session(session_id)
+         except UnknownSessionError:
+             raise HTTPException(404, f"unknown session {session_id!r}") from None
++        except CorruptSessionError as err:  # fail closed: never serve a state replay disagrees with
++            raise HTTPException(409, str(err)) from None
+         return session_id
+ 
+     @app.get("/health")
+diff --git a/nlp/src/missionstate/context/resolver.py b/nlp/src/missionstate/context/resolver.py
+index 0100b32..2f681fc 100755
+--- a/nlp/src/missionstate/context/resolver.py
++++ b/nlp/src/missionstate/context/resolver.py
+@@ -15,6 +15,7 @@ Protocol per turn::
+ 
+ from dataclasses import dataclass, field
+ 
++from missionstate.context.negation import is_negated, reverses_restriction
+ from missionstate.context.priority import (
+     PriorityDirective,
+     parse_priority,
+@@ -71,6 +72,24 @@ _TARGET_REQUIRED = frozenset(
+     {ConstraintKind.AVOID_ZONE, ConstraintKind.STAY_WITHIN, ConstraintKind.KEEP_DISTANCE}
+ )
+ _CONSTRAINT_WORDS = ("restriction", "constraint", "rule", "limit", "ban", "limitation")
++NEGATION_QUESTION = (
++    "Your instruction contains a negation, and I will not guess what it applies to. I can only "
++    "act on a negation by adding a restriction (for example 'Do not enter Zone Red.'). Please "
++    "restate it as what should be done, and send any restriction as a separate instruction."
++)
++
++
++def _only_restricts(payload: UpdatePayload) -> bool:
++    """True if the payload changes nothing, or only adds restrictions (with their places/times)."""
++    changed = {name for name, value in payload if value}
++    if not changed:
++        return True
++    if "new_constraints" not in changed or changed - {
++        "new_constraints", "new_entities", "new_temporal"
++    }:  # fmt: skip
++        return False
++    added = {c.constraint_id for c in payload.new_constraints}
++    return all(w.subject_id in added for w in payload.new_temporal)
+ 
+ 
+ def _no_task_question(d: "_Draft", entity_id: str) -> str:
+@@ -299,6 +318,8 @@ class ContextResolver:
+                 continue
+             chosen = ident
+             break
++        if is_negated(turn.text):
++            chosen = None  # "not the patrol" must never select the patrol
+         if chosen is None:
+             if turn.intent is Intent.ANSWER_CLARIFICATION:
+                 # An explicit answer that still does not pick one: ask again.
+@@ -392,6 +413,20 @@ class ContextResolver:
+                 ),
+                 draft.session,
+             )
++        # Safeguard on the operator's own words: it does not trust the interpretation, so it also
++        # covers readings that silently dropped the negation.
++        if is_negated(turn.text) and (
++            reverses_restriction(turn.text) or not _only_restricts(draft.payload())
++        ):
++            return Resolution(
++                UpdateRequest(
++                    turn_id=turn.turn_id,
++                    operation=turn.operation,
++                    resolution=ValidationOutcome.NEEDS_CLARIFICATION,
++                    clarification=NEGATION_QUESTION,
++                ),
++                session,
++            )
+         operation = draft.operation(turn.operation)
+         request = UpdateRequest(turn_id=turn.turn_id, operation=operation, payload=draft.payload())
+         return Resolution(request, draft.session, tuple(dict.fromkeys(draft.referenced)))
+@@ -436,6 +471,14 @@ class ContextResolver:
+     def _item(self, item: RawItem, turn: TurnSemantic, d: _Draft) -> None:
+         verb = change_verb(item.action) if item.action else None
+ 
++        # A stated qualifier that no branch below would apply must refuse the item, never vanish.
++        if (item.relation is None) != (item.related is None):
++            raise UnsupportedError("incomplete ordering or relation", item.relation or "relation")
++        if item.resource is not None and item.relation is not None:
++            raise UnsupportedError("assignment combined with ordering", item.relation)
++        if verb is ChangeVerb.REMOVE and item.temporal is not None:
++            raise UnsupportedError("delayed or timed removal", f"{item.action} {item.temporal}")
++
+         # --- overrides ------------------------------------------------------------
+         # OVERRIDE needs explicit supersession language in the item itself (a `precedence`
+         # phrase or an override verb); an interpreter merely labelling the turn OVERRIDE is
+@@ -549,7 +592,11 @@ class ContextResolver:
+         d.referenced.append(task_id)
+ 
+     def _constraint_item(self, item: RawItem, d: _Draft) -> None:
+-        raw = item.constraint if item.constraint is not None else f"do not {item.action}"
++        if item.constraint is not None:
++            raw = item.constraint
++        else:
++            assert item.action is not None
++            raw = item.action if is_negated(item.action) else f"do not {item.action}"
+         kind = canonical_constraint(raw)
+         if item.target is None and kind in _TARGET_REQUIRED:
+             # A spatial restriction without a place is meaningless; committing it would
+diff --git a/nlp/src/missionstate/context/vocabulary.py b/nlp/src/missionstate/context/vocabulary.py
+index 57df006..c12b696 100755
+--- a/nlp/src/missionstate/context/vocabulary.py
++++ b/nlp/src/missionstate/context/vocabulary.py
+@@ -1,212 +1,224 @@
+-"""Raw -> canonical vocabulary tables (DEC-011).
+-
+-These tables are *data*: versioned with the module, testable, and the only
+-place where natural-language concepts become canonical ontology members. A raw
+-concept absent from the tables is **never** mapped to an arbitrary member; the
+-resolver raises ``UnsupportedError`` and the turn becomes ``UNSUPPORTED_REQUEST``.
+-
+-Matching is deterministic: lower-cased, whitespace-collapsed, longest phrase
+-first, whole-word.
+-"""
+-
+-import re
+-from enum import StrEnum
+-from typing import TypeVar
+-
+-from missionstate.schema.ontology import (
+-    ConstraintKind,
+-    SpatialKind,
+-    SpatialRelationKind,
+-    TaskAction,
+-)
+-
+-T = TypeVar("T")
+-_WS = re.compile(r"\s+")
+-_ARTICLES = ("the ", "a ", "an ")
+-
+-
+-class UnsupportedError(Exception):
+-    """A raw concept with no canonical mapping."""
+-
+-    def __init__(self, category: str, raw: str) -> None:
+-        super().__init__(f"unsupported {category}: {raw!r}")
+-        self.category = category
+-        self.raw = raw
+-
+-
+-def normalize_text(text: str) -> str:
+-    """Lower-case, collapse whitespace, strip punctuation at the ends and leading articles."""
+-    t = _WS.sub(" ", text.strip().lower()).strip(" .,;:!?\"'")
+-    for a in _ARTICLES:
+-        if t.startswith(a):
+-            t = t[len(a) :]
+-    return t
+-
+-
+-class ChangeVerb(StrEnum):
+-    """Non-canonical verbs that express a *change* to an existing object, not a task action."""
+-
+-    RETARGET = "retarget"  # move X to Y
+-    REMOVE = "remove"  # cancel / drop / abort X
+-    KEEP = "keep"  # keep X (as backup / active / as is)
+-    SET = "set"  # make X ... / set X ...
+-    PRIORITIZE = "prioritize"  # prioritize X  (=> top priority)
+-    REPEAT = "repeat"  # do that again
+-    OVERRIDE = "override"  # override / lift / waive X
+-
+-
+-# --- tables -----------------------------------------------------------------------
+-
+-TASK_ACTIONS: dict[str, TaskAction] = {
+-    "survey": TaskAction.SURVEY, "scan": TaskAction.SURVEY, "map": TaskAction.SURVEY,
+-    "sweep": TaskAction.SURVEY,
+-    "inspect": TaskAction.INSPECT, "check": TaskAction.INSPECT, "examine": TaskAction.INSPECT,
+-    "look at": TaskAction.INSPECT, "take a look at": TaskAction.INSPECT,
+-    "patrol": TaskAction.PATROL, "circle": TaskAction.PATROL,
+-    "monitor": TaskAction.MONITOR, "watch": TaskAction.MONITOR, "observe": TaskAction.MONITOR,
+-    "keep an eye on": TaskAction.MONITOR,
+-    "search": TaskAction.SEARCH, "look for": TaskAction.SEARCH, "find": TaskAction.SEARCH,
+-    "track": TaskAction.TRACK, "follow": TaskAction.TRACK, "tail": TaskAction.TRACK,
+-    "deliver": TaskAction.DELIVER, "drop off": TaskAction.DELIVER, "bring": TaskAction.DELIVER,
+-    "hold": TaskAction.HOLD, "hover": TaskAction.HOLD, "wait": TaskAction.HOLD,
+-    "loiter": TaskAction.HOLD, "stay": TaskAction.HOLD,
+-    "return": TaskAction.RETURN_TO_BASE, "return to base": TaskAction.RETURN_TO_BASE,
+-    "rtb": TaskAction.RETURN_TO_BASE, "go home": TaskAction.RETURN_TO_BASE,
+-    "come back": TaskAction.RETURN_TO_BASE,
+-    "traverse": TaskAction.TRAVERSE, "fly along": TaskAction.TRAVERSE, "take": TaskAction.TRAVERSE,
+-    "use": TaskAction.TRAVERSE, "fly": TaskAction.TRAVERSE, "enter": TaskAction.TRAVERSE,
+-    "go to": TaskAction.TRAVERSE, "fly to": TaskAction.TRAVERSE, "proceed to": TaskAction.TRAVERSE,
+-    "head to": TaskAction.TRAVERSE, "cross": TaskAction.TRAVERSE, "transit": TaskAction.TRAVERSE,
+-}  # fmt: skip
+-
+-CHANGE_VERBS: dict[str, ChangeVerb] = {
+-    "move": ChangeVerb.RETARGET, "relocate": ChangeVerb.RETARGET, "redirect": ChangeVerb.RETARGET,
+-    "shift": ChangeVerb.RETARGET, "switch": ChangeVerb.RETARGET, "send": ChangeVerb.RETARGET,
+-    "cancel": ChangeVerb.REMOVE, "drop": ChangeVerb.REMOVE, "remove": ChangeVerb.REMOVE,
+-    "abort": ChangeVerb.REMOVE, "stop": ChangeVerb.REMOVE, "scrap": ChangeVerb.REMOVE,
+-    "forget": ChangeVerb.REMOVE, "delete": ChangeVerb.REMOVE, "skip": ChangeVerb.REMOVE,
+-    "keep": ChangeVerb.KEEP, "maintain": ChangeVerb.KEEP, "retain": ChangeVerb.KEEP,
+-    "leave": ChangeVerb.KEEP,
+-    "make": ChangeVerb.SET, "set": ChangeVerb.SET, "mark": ChangeVerb.SET, "put": ChangeVerb.SET,
+-    "treat": ChangeVerb.SET,
+-    "prioritize": ChangeVerb.PRIORITIZE, "prioritise": ChangeVerb.PRIORITIZE,
+-    "focus on": ChangeVerb.PRIORITIZE,
+-    "repeat": ChangeVerb.REPEAT, "do again": ChangeVerb.REPEAT, "do that again": ChangeVerb.REPEAT,
+-    "again": ChangeVerb.REPEAT,
+-    "override": ChangeVerb.OVERRIDE, "lift": ChangeVerb.OVERRIDE, "waive": ChangeVerb.OVERRIDE,
+-    "ignore": ChangeVerb.OVERRIDE, "disregard": ChangeVerb.OVERRIDE, "suspend": ChangeVerb.OVERRIDE,
+-}  # fmt: skip
+-
+-CONSTRAINT_KINDS: dict[str, ConstraintKind] = {
+-    "do not enter": ConstraintKind.AVOID_ZONE, "don't enter": ConstraintKind.AVOID_ZONE,
+-    "avoid": ConstraintKind.AVOID_ZONE, "stay out of": ConstraintKind.AVOID_ZONE,
+-    "keep out of": ConstraintKind.AVOID_ZONE, "no entry": ConstraintKind.AVOID_ZONE,
+-    "steer clear of": ConstraintKind.AVOID_ZONE, "never enter": ConstraintKind.AVOID_ZONE,
+-    "stay within": ConstraintKind.STAY_WITHIN, "stay inside": ConstraintKind.STAY_WITHIN,
+-    "remain in": ConstraintKind.STAY_WITHIN, "remain within": ConstraintKind.STAY_WITHIN,
+-    "keep within": ConstraintKind.STAY_WITHIN, "do not leave": ConstraintKind.STAY_WITHIN,
+-    "altitude limit": ConstraintKind.ALTITUDE_LIMIT, "max altitude": ConstraintKind.ALTITUDE_LIMIT,
+-    "stay below": ConstraintKind.ALTITUDE_LIMIT, "ceiling": ConstraintKind.ALTITUDE_LIMIT,
+-    "speed limit": ConstraintKind.SPEED_LIMIT, "max speed": ConstraintKind.SPEED_LIMIT,
+-    "slow down to": ConstraintKind.SPEED_LIMIT,
+-    "no fly window": ConstraintKind.NO_FLY_WINDOW, "no flights": ConstraintKind.NO_FLY_WINDOW,
+-    "no flying": ConstraintKind.NO_FLY_WINDOW, "ground the swarm": ConstraintKind.NO_FLY_WINDOW,
+-    "keep distance": ConstraintKind.KEEP_DISTANCE, "keep away from": ConstraintKind.KEEP_DISTANCE,
+-    "stay away from": ConstraintKind.KEEP_DISTANCE, "keep clear of": ConstraintKind.KEEP_DISTANCE,
+-    "max duration": ConstraintKind.MAX_DURATION, "no longer than": ConstraintKind.MAX_DURATION,
+-    "at most": ConstraintKind.MAX_DURATION, "time limit": ConstraintKind.MAX_DURATION,
+-}  # fmt: skip
+-
+-SPATIAL_KINDS: dict[str, SpatialKind] = {
+-    "zone": SpatialKind.ZONE, "sector": SpatialKind.ZONE, "region": SpatialKind.ZONE,
+-    "area": SpatialKind.AREA, "field": SpatialKind.AREA, "site": SpatialKind.AREA,
+-    "route": SpatialKind.ROUTE, "corridor": SpatialKind.ROUTE, "path": SpatialKind.ROUTE,
+-    "lane": SpatialKind.ROUTE, "track": SpatialKind.ROUTE,
+-    "waypoint": SpatialKind.WAYPOINT, "point": SpatialKind.WAYPOINT,
+-    "checkpoint": SpatialKind.WAYPOINT,
+-    "tower": SpatialKind.STRUCTURE, "building": SpatialKind.STRUCTURE,
+-    "bridge": SpatialKind.STRUCTURE, "structure": SpatialKind.STRUCTURE,
+-    "station": SpatialKind.STRUCTURE, "mast": SpatialKind.STRUCTURE,
+-    "depot": SpatialKind.STRUCTURE, "warehouse": SpatialKind.STRUCTURE,
+-    "hangar": SpatialKind.STRUCTURE,
+-}  # fmt: skip
+-
+-SPATIAL_RELATIONS: dict[str, SpatialRelationKind] = {
+-    "north of": SpatialRelationKind.NORTH_OF, "south of": SpatialRelationKind.SOUTH_OF,
+-    "east of": SpatialRelationKind.EAST_OF, "west of": SpatialRelationKind.WEST_OF,
+-    "adjacent to": SpatialRelationKind.ADJACENT_TO, "next to": SpatialRelationKind.ADJACENT_TO,
+-    "beside": SpatialRelationKind.ADJACENT_TO, "bordering": SpatialRelationKind.ADJACENT_TO,
+-    "inside": SpatialRelationKind.INSIDE, "within": SpatialRelationKind.INSIDE,
+-    "in": SpatialRelationKind.INSIDE, "part of": SpatialRelationKind.INSIDE,
+-    "contains": SpatialRelationKind.CONTAINS, "containing": SpatialRelationKind.CONTAINS,
+-    "near": SpatialRelationKind.NEAR, "close to": SpatialRelationKind.NEAR,
+-    "around": SpatialRelationKind.NEAR,
+-}  # fmt: skip
+-
+-ROLES: dict[str, str] = {
+-    "backup": "backup", "fallback": "backup", "secondary route": "backup", "reserve": "backup",
+-    "alternate": "backup", "alternative": "backup", "as backup": "backup",
+-    "as a backup": "backup", "as the backup": "backup", "as fallback": "backup",
+-    "primary": "primary", "main": "primary", "active": "primary", "as primary": "primary",
+-}  # fmt: skip
+-
+-DEPENDENCY_RELATIONS: dict[str, str] = {
+-    "after": "after", "once": "after", "following": "after", "when done with": "after",
+-    "before": "before", "prior to": "before", "ahead of": "before",
+-}  # fmt: skip
+-
+-
+-# --- lookup ----------------------------------------------------------------------------
+-
+-
+-def _lookup(table: dict[str, T], raw: str, category: str) -> T:
+-    """Exact normalised match, then longest whole-phrase match inside the text."""
+-    text = normalize_text(raw)
+-    if text in table:
+-        return table[text]
+-    for phrase in sorted(table, key=len, reverse=True):
+-        if re.search(rf"(?<![a-z]){re.escape(phrase)}(?![a-z])", text):
+-            return table[phrase]
+-    raise UnsupportedError(category, raw)
+-
+-
+-def canonical_action(raw: str) -> TaskAction:
+-    return _lookup(TASK_ACTIONS, raw, "action")
+-
+-
+-def change_verb(raw: str) -> ChangeVerb | None:
+-    """A change verb if the raw verb expresses a change to an existing object, else ``None``.
+-
+-    An exact task-action phrase ("keep an eye on") is never a change verb even
+-    though it contains one ("keep").
+-    """
+-    if normalize_text(raw) in TASK_ACTIONS:
+-        return None
+-    try:
+-        return _lookup(CHANGE_VERBS, raw, "change verb")
+-    except UnsupportedError:
+-        return None
+-
+-
+-def canonical_constraint(raw: str) -> ConstraintKind:
+-    return _lookup(CONSTRAINT_KINDS, raw, "constraint")
+-
+-
+-def canonical_relation(raw: str) -> SpatialRelationKind:
+-    return _lookup(SPATIAL_RELATIONS, raw, "spatial relation")
+-
+-
+-def canonical_role(raw: str) -> str:
+-    return _lookup(ROLES, raw, "role")
+-
+-
+-def spatial_kind_hint(text: str) -> SpatialKind | None:
+-    """Kind implied by a keyword in a mention ("the north tower" -> structure), else ``None``."""
+-    try:
+-        return _lookup(SPATIAL_KINDS, text, "spatial kind")
+-    except UnsupportedError:
+-        return None
+-
+-
+-def dependency_direction(raw: str) -> str:
+-    return _lookup(DEPENDENCY_RELATIONS, raw, "dependency relation")
++"""Raw -> canonical vocabulary tables (DEC-011).
++
++These tables are *data*: versioned with the module, testable, and the only
++place where natural-language concepts become canonical ontology members. A raw
++concept absent from the tables is **never** mapped to an arbitrary member; the
++resolver raises ``UnsupportedError`` and the turn becomes ``UNSUPPORTED_REQUEST``.
++
++Matching is deterministic: lower-cased, whitespace-collapsed, longest phrase
++first, whole-word.
++"""
++
++import re
++from enum import StrEnum
++from typing import TypeVar
++
++from missionstate.context.negation import is_negated, is_prohibition, reverses_restriction
++from missionstate.schema.ontology import (
++    ConstraintKind,
++    SpatialKind,
++    SpatialRelationKind,
++    TaskAction,
++)
++
++T = TypeVar("T")
++_WS = re.compile(r"\s+")
++_ARTICLES = ("the ", "a ", "an ")
++
++
++class UnsupportedError(Exception):
++    """A raw concept with no canonical mapping."""
++
++    def __init__(self, category: str, raw: str) -> None:
++        super().__init__(f"unsupported {category}: {raw!r}")
++        self.category = category
++        self.raw = raw
++
++
++def normalize_text(text: str) -> str:
++    """Lower-case, collapse whitespace, strip punctuation at the ends and leading articles."""
++    t = _WS.sub(" ", text.strip().lower()).strip(" .,;:!?\"'")
++    for a in _ARTICLES:
++        if t.startswith(a):
++            t = t[len(a) :]
++    return t
++
++
++class ChangeVerb(StrEnum):
++    """Non-canonical verbs that express a *change* to an existing object, not a task action."""
++
++    RETARGET = "retarget"  # move X to Y
++    REMOVE = "remove"  # cancel / drop / abort X
++    KEEP = "keep"  # keep X (as backup / active / as is)
++    SET = "set"  # make X ... / set X ...
++    PRIORITIZE = "prioritize"  # prioritize X  (=> top priority)
++    REPEAT = "repeat"  # do that again
++    OVERRIDE = "override"  # override / lift / waive X
++
++
++# --- tables -----------------------------------------------------------------------
++
++TASK_ACTIONS: dict[str, TaskAction] = {
++    "survey": TaskAction.SURVEY, "scan": TaskAction.SURVEY, "map": TaskAction.SURVEY,
++    "sweep": TaskAction.SURVEY,
++    "inspect": TaskAction.INSPECT, "check": TaskAction.INSPECT, "examine": TaskAction.INSPECT,
++    "look at": TaskAction.INSPECT, "take a look at": TaskAction.INSPECT,
++    "patrol": TaskAction.PATROL, "circle": TaskAction.PATROL,
++    "monitor": TaskAction.MONITOR, "watch": TaskAction.MONITOR, "observe": TaskAction.MONITOR,
++    "keep an eye on": TaskAction.MONITOR,
++    "search": TaskAction.SEARCH, "look for": TaskAction.SEARCH, "find": TaskAction.SEARCH,
++    "track": TaskAction.TRACK, "follow": TaskAction.TRACK, "tail": TaskAction.TRACK,
++    "deliver": TaskAction.DELIVER, "drop off": TaskAction.DELIVER, "bring": TaskAction.DELIVER,
++    "hold": TaskAction.HOLD, "hover": TaskAction.HOLD, "wait": TaskAction.HOLD,
++    "loiter": TaskAction.HOLD, "stay": TaskAction.HOLD,
++    "return": TaskAction.RETURN_TO_BASE, "return to base": TaskAction.RETURN_TO_BASE,
++    "rtb": TaskAction.RETURN_TO_BASE, "go home": TaskAction.RETURN_TO_BASE,
++    "come back": TaskAction.RETURN_TO_BASE,
++    "traverse": TaskAction.TRAVERSE, "fly along": TaskAction.TRAVERSE, "take": TaskAction.TRAVERSE,
++    "use": TaskAction.TRAVERSE, "fly": TaskAction.TRAVERSE, "enter": TaskAction.TRAVERSE,
++    "go to": TaskAction.TRAVERSE, "fly to": TaskAction.TRAVERSE, "proceed to": TaskAction.TRAVERSE,
++    "head to": TaskAction.TRAVERSE, "cross": TaskAction.TRAVERSE, "transit": TaskAction.TRAVERSE,
++}  # fmt: skip
++
++CHANGE_VERBS: dict[str, ChangeVerb] = {
++    "move": ChangeVerb.RETARGET, "relocate": ChangeVerb.RETARGET, "redirect": ChangeVerb.RETARGET,
++    "shift": ChangeVerb.RETARGET, "switch": ChangeVerb.RETARGET, "send": ChangeVerb.RETARGET,
++    "cancel": ChangeVerb.REMOVE, "drop": ChangeVerb.REMOVE, "remove": ChangeVerb.REMOVE,
++    "abort": ChangeVerb.REMOVE, "stop": ChangeVerb.REMOVE, "scrap": ChangeVerb.REMOVE,
++    "forget": ChangeVerb.REMOVE, "delete": ChangeVerb.REMOVE, "skip": ChangeVerb.REMOVE,
++    "keep": ChangeVerb.KEEP, "maintain": ChangeVerb.KEEP, "retain": ChangeVerb.KEEP,
++    "leave": ChangeVerb.KEEP,
++    "make": ChangeVerb.SET, "set": ChangeVerb.SET, "mark": ChangeVerb.SET, "put": ChangeVerb.SET,
++    "treat": ChangeVerb.SET,
++    "prioritize": ChangeVerb.PRIORITIZE, "prioritise": ChangeVerb.PRIORITIZE,
++    "focus on": ChangeVerb.PRIORITIZE,
++    "repeat": ChangeVerb.REPEAT, "do again": ChangeVerb.REPEAT, "do that again": ChangeVerb.REPEAT,
++    "again": ChangeVerb.REPEAT,
++    "override": ChangeVerb.OVERRIDE, "lift": ChangeVerb.OVERRIDE, "waive": ChangeVerb.OVERRIDE,
++    "ignore": ChangeVerb.OVERRIDE, "disregard": ChangeVerb.OVERRIDE, "suspend": ChangeVerb.OVERRIDE,
++}  # fmt: skip
++
++CONSTRAINT_KINDS: dict[str, ConstraintKind] = {
++    "do not enter": ConstraintKind.AVOID_ZONE, "don't enter": ConstraintKind.AVOID_ZONE,
++    "avoid": ConstraintKind.AVOID_ZONE, "stay out of": ConstraintKind.AVOID_ZONE,
++    "keep out of": ConstraintKind.AVOID_ZONE, "no entry": ConstraintKind.AVOID_ZONE,
++    "steer clear of": ConstraintKind.AVOID_ZONE, "never enter": ConstraintKind.AVOID_ZONE,
++    "stay within": ConstraintKind.STAY_WITHIN, "stay inside": ConstraintKind.STAY_WITHIN,
++    "remain in": ConstraintKind.STAY_WITHIN, "remain within": ConstraintKind.STAY_WITHIN,
++    "keep within": ConstraintKind.STAY_WITHIN, "do not leave": ConstraintKind.STAY_WITHIN,
++    "altitude limit": ConstraintKind.ALTITUDE_LIMIT, "max altitude": ConstraintKind.ALTITUDE_LIMIT,
++    "stay below": ConstraintKind.ALTITUDE_LIMIT, "ceiling": ConstraintKind.ALTITUDE_LIMIT,
++    "speed limit": ConstraintKind.SPEED_LIMIT, "max speed": ConstraintKind.SPEED_LIMIT,
++    "slow down to": ConstraintKind.SPEED_LIMIT,
++    "no fly window": ConstraintKind.NO_FLY_WINDOW, "no flights": ConstraintKind.NO_FLY_WINDOW,
++    "no flying": ConstraintKind.NO_FLY_WINDOW, "ground the swarm": ConstraintKind.NO_FLY_WINDOW,
++    "keep distance": ConstraintKind.KEEP_DISTANCE, "keep away from": ConstraintKind.KEEP_DISTANCE,
++    "stay away from": ConstraintKind.KEEP_DISTANCE, "keep clear of": ConstraintKind.KEEP_DISTANCE,
++    "max duration": ConstraintKind.MAX_DURATION, "no longer than": ConstraintKind.MAX_DURATION,
++    "at most": ConstraintKind.MAX_DURATION, "time limit": ConstraintKind.MAX_DURATION,
++}  # fmt: skip
++
++SPATIAL_KINDS: dict[str, SpatialKind] = {
++    "zone": SpatialKind.ZONE, "sector": SpatialKind.ZONE, "region": SpatialKind.ZONE,
++    "area": SpatialKind.AREA, "field": SpatialKind.AREA, "site": SpatialKind.AREA,
++    "route": SpatialKind.ROUTE, "corridor": SpatialKind.ROUTE, "path": SpatialKind.ROUTE,
++    "lane": SpatialKind.ROUTE, "track": SpatialKind.ROUTE,
++    "waypoint": SpatialKind.WAYPOINT, "point": SpatialKind.WAYPOINT,
++    "checkpoint": SpatialKind.WAYPOINT,
++    "tower": SpatialKind.STRUCTURE, "building": SpatialKind.STRUCTURE,
++    "bridge": SpatialKind.STRUCTURE, "structure": SpatialKind.STRUCTURE,
++    "station": SpatialKind.STRUCTURE, "mast": SpatialKind.STRUCTURE,
++    "depot": SpatialKind.STRUCTURE, "warehouse": SpatialKind.STRUCTURE,
++    "hangar": SpatialKind.STRUCTURE,
++}  # fmt: skip
++
++SPATIAL_RELATIONS: dict[str, SpatialRelationKind] = {
++    "north of": SpatialRelationKind.NORTH_OF, "south of": SpatialRelationKind.SOUTH_OF,
++    "east of": SpatialRelationKind.EAST_OF, "west of": SpatialRelationKind.WEST_OF,
++    "adjacent to": SpatialRelationKind.ADJACENT_TO, "next to": SpatialRelationKind.ADJACENT_TO,
++    "beside": SpatialRelationKind.ADJACENT_TO, "bordering": SpatialRelationKind.ADJACENT_TO,
++    "inside": SpatialRelationKind.INSIDE, "within": SpatialRelationKind.INSIDE,
++    "in": SpatialRelationKind.INSIDE, "part of": SpatialRelationKind.INSIDE,
++    "contains": SpatialRelationKind.CONTAINS, "containing": SpatialRelationKind.CONTAINS,
++    "near": SpatialRelationKind.NEAR, "close to": SpatialRelationKind.NEAR,
++    "around": SpatialRelationKind.NEAR,
++}  # fmt: skip
++
++ROLES: dict[str, str] = {
++    "backup": "backup", "fallback": "backup", "secondary route": "backup", "reserve": "backup",
++    "alternate": "backup", "alternative": "backup", "as backup": "backup",
++    "as a backup": "backup", "as the backup": "backup", "as fallback": "backup",
++    "primary": "primary", "main": "primary", "active": "primary", "as primary": "primary",
++}  # fmt: skip
++
++DEPENDENCY_RELATIONS: dict[str, str] = {
++    "after": "after", "once": "after", "following": "after", "when done with": "after",
++    "before": "before", "prior to": "before", "ahead of": "before",
++}  # fmt: skip
++
++
++# --- lookup ----------------------------------------------------------------------------
++
++
++def _lookup(table: dict[str, T], raw: str, category: str, *, polar: bool = False) -> T:
++    """Exact normalised match, then longest whole-phrase match inside the text.
++
++    ``polar`` tables map to something that is *done*: a partial match is refused when the words
++    left over negate it, so "do not enter" can never become "enter".
++    """
++    text = normalize_text(raw)
++    if text in table:
++        return table[text]
++    if polar and is_prohibition(text):
++        raise UnsupportedError(category, raw)
++    for phrase in sorted(table, key=len, reverse=True):
++        pattern = rf"(?<![a-z]){re.escape(phrase)}(?![a-z])"
++        if re.search(pattern, text):
++            if polar and is_negated(re.sub(pattern, " ", text, count=1)):
++                break
++            return table[phrase]
++    raise UnsupportedError(category, raw)
++
++
++def canonical_action(raw: str) -> TaskAction:
++    return _lookup(TASK_ACTIONS, raw, "action", polar=True)
++
++
++def change_verb(raw: str) -> ChangeVerb | None:
++    """A change verb if the raw verb expresses a change to an existing object, else ``None``.
++
++    An exact task-action phrase ("keep an eye on") is never a change verb even
++    though it contains one ("keep").
++    """
++    if normalize_text(raw) in TASK_ACTIONS:
++        return None
++    try:
++        return _lookup(CHANGE_VERBS, raw, "change verb", polar=True)
++    except UnsupportedError:
++        return None
++
++
++def canonical_constraint(raw: str) -> ConstraintKind:
++    if reverses_restriction(raw):
++        raise UnsupportedError("negated restriction", raw)
++    return _lookup(CONSTRAINT_KINDS, raw, "constraint")
++
++
++def canonical_relation(raw: str) -> SpatialRelationKind:
++    return _lookup(SPATIAL_RELATIONS, raw, "spatial relation")
++
++
++def canonical_role(raw: str) -> str:
++    return _lookup(ROLES, raw, "role")
++
++
++def spatial_kind_hint(text: str) -> SpatialKind | None:
++    """Kind implied by a keyword in a mention ("the north tower" -> structure), else ``None``."""
++    try:
++        return _lookup(SPATIAL_KINDS, text, "spatial kind")
++    except UnsupportedError:
++        return None
++
++
++def dependency_direction(raw: str) -> str:
++    return _lookup(DEPENDENCY_RELATIONS, raw, "dependency relation")
+diff --git a/nlp/src/missionstate/orchestration/service.py b/nlp/src/missionstate/orchestration/service.py
+index 293f482..0013a05 100644
+--- a/nlp/src/missionstate/orchestration/service.py
++++ b/nlp/src/missionstate/orchestration/service.py
+@@ -219,6 +219,12 @@ class MissionOrchestrator:
+                 "Please rephrase it.",
+                 f"{type(err).__name__}: {err}",
+             )
++        except Exception as err:  # an adapter bug or crash: record it, never commit
++            return fail(
++                TurnStatus.ERROR,
++                "The interpreter failed; mission state is unchanged.",
++                f"{type(err).__name__}: {err}",
++            )
+ 
+         note: str | None = None
+         if turn.operation is UpdateOperation.NO_OP and not _is_acknowledgement(utterance):
+@@ -253,16 +259,18 @@ class MissionOrchestrator:
+                 interpretation=turn,
+             )
+ 
+-        s.context = new_ctx
+-        if result.outcome is TransitionOutcome.COMMITTED:
+-            s.snapshots.append(result.state_after)
+         status, message = self._explain(result)
+-        return self._record(
++        record = self._record(
+             s, started, turn_id, utterance, status=status, message=message, error=note,
+             interpretation=turn, result=result, resolved_ids=resolution.referenced,
+             version_before=result.state_before.state_version,
+             version_after=result.state_after.state_version, src=src,
+         )  # fmt: skip
++        # Memory advances only after the turn is durably stored (if storing raises, nothing moved).
++        s.context = new_ctx
++        if result.outcome is TransitionOutcome.COMMITTED:
++            s.snapshots.append(result.state_after)
++        return record
+ 
+     # --- helpers ------------------------------------------------------------------
+ 
+@@ -311,7 +319,11 @@ class MissionOrchestrator:
+             result.state_after if result and result.outcome is TransitionOutcome.COMMITTED else None
+         )
+         if self.store:
+-            self.store.append_turn(rec, committed)
++            try:
++                self.store.append_turn(rec, committed)
++            except Exception:
++                s.turn_no -= 1  # the turn does not exist; keep ids contiguous for replay
++                raise
+         s.history.append(rec)
+         return rec
+ 
+diff --git a/nlp/src/missionstate/parsing/rules.py b/nlp/src/missionstate/parsing/rules.py
+index 94b3157..ec88d53 100755
+--- a/nlp/src/missionstate/parsing/rules.py
++++ b/nlp/src/missionstate/parsing/rules.py
+@@ -1,446 +1,447 @@
+-"""``RuleBasedInterpreter`` - a documented surface grammar (baseline B0 candidate).
+-
+-Segments an utterance into clauses and labels each with **raw** fields. It
+-does NOT normalise vocabulary (that is ``context/``): it only recognises
+-*where* the verb, target, reference, role, priority, temporal and precedence
+-phrases are. The lexicon below is a surface lexicon for segmentation - not the
+-canonical ontology and not the raw->canonical table.
+-
+-Grammar (per clause; clauses split on ``;``, ``, then``, `` and then``, `` and ``
+-when both sides start with a verb):
+-
+-    NO_OP      := ok | okay | fine | roger | understood | copy | no change |
+-                  keep (that|the previous|the current) plan
+-    AGAIN      := do (that|it) again | repeat that | again
+-    ANSWER     := <bare reference or noun phrase>   (only while a question is pending)
+-    OVERRIDE   := (override|lift|waive|ignore|disregard|suspend) REF_OR_TARGET
+-    CONSTRAINT := (do not|don't|never) enter TARGET |
+-                  (avoid|stay out of|keep out of|stay within|...) TARGET [TEMPORAL]
+-    CANCEL     := (cancel|drop|abort|remove|stop|scrap|skip) REF_OR_TARGET
+-    MOVE       := (move|relocate|redirect|shift|send) REF_OR_TARGET to TARGET [TEMPORAL]
+-    KEEP       := keep REF_OR_TARGET [active] [, but] [only] [as (a|the)? ROLE]
+-    SET        := (make|set|mark|treat) REF_OR_TARGET [as|the]? PRIORITY | prioritize TARGET
+-    DECLARE    := add (a )?new KIND called NAME | new KIND NAME
+-    TASK       := VERB TARGET [ROLE] [PRIORITY] [TEMPORAL]
+-    REF        := it | that | this | that one | this one | the other one | the previous one |
+-                  the first one | the last one | T-<n> | C-<n> |
+-                  the <words> (inspection|survey|patrol|task|restriction|...)
+-    TARGET     := [the] KIND NAME | NAME KIND | NAME   (NAME = designator token(s))
+-    ROLE       := backup | fallback | primary | secondary route | reserve | alternate
+-    PRIORITY   := (top|highest|first|second|secondary|third|lowest|last) priority |
+-                  priority <n> | (higher|lower) priority
+-    TEMPORAL   := for <n> UNIT [only] | <n> UNIT only | at HH:MM | from HH:MM to HH:MM |
+-                  HH:MM-HH:MM | by HH:MM | in <n> UNIT | within <n> UNIT | after <n> UNIT
+-
+-Declaration rule (DEC-027): a target is ``declared`` only when introduced by
+-DECLARE, or when it is a bare proper-name form (kind keyword + designator with
+-no leading article, e.g. "Zone A", "Route Red") that is not among the known
+-entities. Definite descriptions ("the north tower") are always references.
+-
+-Anything the grammar does not match raises ``UnparseableUtteranceError``.
+-Confidence is 1.0 for a full match, 0.6 when a clause was matched only by
+-the generic TASK fallback with an unknown verb.
+-"""
+-
+-import re
+-from dataclasses import dataclass
+-
+-from missionstate.parsing.interpreter import UnparseableUtteranceError
+-from missionstate.schema.enums import Intent, UpdateOperation
+-from missionstate.schema.interpretation import InterpretationContext
+-from missionstate.schema.turn import RawItem, RawMention, TurnSemantic
+-
+-KIND_WORDS = {
+-    "zone": "zone", "sector": "zone", "region": "zone",
+-    "area": "area", "field": "area", "site": "area",
+-    "route": "route", "corridor": "route", "path": "route", "lane": "route",
+-    "waypoint": "waypoint", "checkpoint": "waypoint", "point": "waypoint",
+-    "tower": "structure", "building": "structure", "bridge": "structure", "station": "structure",
+-    "mast": "structure", "depot": "structure", "warehouse": "structure", "hangar": "structure",
+-    "structure": "structure",
+-}  # fmt: skip
+-TASK_VERBS = (
+-    "take a look at", "keep an eye on", "return to base", "fly along", "look for", "look at",
+-    "drop off", "go to", "fly to", "proceed to", "head to", "go home", "come back",
+-    "survey", "scan", "map", "sweep", "inspect", "check", "examine", "patrol", "circle",
+-    "monitor", "watch", "observe", "search", "find", "track", "follow", "tail", "deliver",
+-    "bring", "hold", "hover", "wait", "loiter", "return", "rtb", "traverse", "take", "use",
+-    "fly", "enter", "cross", "transit",
+-)  # fmt: skip
+-CANCEL_VERBS = ("cancel", "drop", "abort", "remove", "stop", "scrap", "skip", "delete", "forget")
+-MOVE_VERBS = ("move", "relocate", "redirect", "shift", "send")
+-SET_VERBS = ("make", "set", "mark", "treat")
+-OVERRIDE_VERBS = ("override", "lift", "waive", "ignore", "disregard", "suspend")
+-CONSTRAINT_PHRASES = (
+-    "do not enter", "don't enter", "never enter", "avoid", "stay out of", "keep out of",
+-    "steer clear of", "stay within", "stay inside", "remain within", "remain in", "keep within",
+-    "do not leave", "keep away from", "stay away from", "keep clear of", "keep distance from",
+-    "no flights", "no flying", "ground the swarm",
+-)  # fmt: skip
+-NO_OP_PHRASES = (
+-    "ok", "okay", "fine", "roger", "understood", "copy", "no change", "keep that plan",
+-    "keep the previous plan", "keep the current plan", "keep the plan", "carry on",
+-)  # fmt: skip
+-AGAIN_PHRASES = ("do that again", "do it again", "repeat that", "again")
+-ROLE_RE = (
+-    r"(?:as (?:a |the )?)?"
+-    r"(?P<role>backup|fallback|primary|secondary route|reserve|alternate|alternative)"
+-)
+-PRIORITY_RE = (
+-    r"(?P<priority>(?:the )?(?:top|highest|first|second|secondary|third|lowest|last|higher|lower)"
+-    r"(?: priority| target)?|priority \d+)"
+-)
+-UNIT = r"(?:s|secs?|seconds?|m|mins?|minutes?|h|hrs?|hours?)"
+-CLOCK = r"\d{1,2}:\d{2}"
+-TEMPORAL_RE = (
+-    rf"(?P<temporal>(?:only )?for \d+ ?{UNIT}(?: only)?|\d+ ?{UNIT} only|"
+-    rf"(?:from |between )?{CLOCK} ?(?:to|and|-|until|till) ?{CLOCK}|"
+-    rf"at {CLOCK}(?: for \d+ ?{UNIT})?|"
+-    rf"(?:by|before|until|till|no later than) {CLOCK}|"
+-    rf"(?:in|after|within) \d+ ?{UNIT}(?: for \d+ ?{UNIT})?)"
+-)
+-REF_RE = (
+-    r"(?P<reference>it|that|this|that one|this one|the one|the other one|the previous one|"
+-    r"(?:that|this) (?:task|restriction|constraint|rule|limit|ban|inspection|survey|patrol|"
+-    r"search|delivery|flight|monitoring)|"
+-    r"the earlier one|the first one|the last one|the original one|[TC]-\d+|"
+-    r"the (?:[a-z]+ ){0,4}(?:inspection|survey|patrol|task|restriction|constraint|rule|limit|ban|"
+-    r"monitoring|search|delivery|flight|fallback|backup))"
+-)
+-_SPLIT = re.compile(r"\s*;\s*|\s*,\s*then\s+|\s+and then\s+")
+-
+-
+-@dataclass(frozen=True)
+-class RuleBasedInterpreter:
+-    name: str = "rules"
+-
+-    def interpret(self, text: str, turn_id: int, context: InterpretationContext) -> TurnSemantic:
+-        clauses = [c for c in _SPLIT.split(text.strip()) if c]
+-        clauses = [sub for c in clauses for sub in _split_and(c)]
+-        if not clauses:
+-            raise UnparseableUtteranceError("empty utterance")
+-        known = {_norm(e.name) for e in context.known_entities} | {
+-            _norm(a) for e in context.known_entities for a in e.aliases
+-        }
+-        items: list[RawItem] = []
+-        ops: list[UpdateOperation] = []
+-        intents: list[Intent] = []
+-        confidence = 1.0
+-        for clause in clauses:
+-            c = _clean(_ACK.sub("", _clean(clause)))
+-            if _norm(c) in NO_OP_PHRASES or not c:
+-                ops.append(UpdateOperation.NO_OP)
+-                intents.append(Intent.ACKNOWLEDGE)
+-                continue
+-            if _norm(c) in AGAIN_PHRASES:
+-                items.append(RawItem(action="do that again"))
+-                ops.append(UpdateOperation.ADD)
+-                intents.append(Intent.INSTRUCT)
+-                continue
+-            try:
+-                item, op, intent, conf = _clause(c, known)
+-            except UnparseableUtteranceError:
+-                if context.pending_question is None or len(clauses) != 1:
+-                    raise
+-                # ANSWER := a bare reference / noun phrase while a question is open
+-                item, op, intent, conf = (
+-                    RawItem(reference=c),
+-                    UpdateOperation.MODIFY,
+-                    Intent.ANSWER_CLARIFICATION,
+-                    1.0,
+-                )
+-            items.append(item)
+-            ops.append(op)
+-            intents.append(intent)
+-            confidence = min(confidence, conf)
+-        if all(o is UpdateOperation.NO_OP for o in ops):
+-            return TurnSemantic(
+-                turn_id=turn_id,
+-                text=text,
+-                intent=Intent.ACKNOWLEDGE,
+-                operation=UpdateOperation.NO_OP,
+-            )
+-        operation = _dominant(ops)
+-        intent = _dominant_intent(intents, operation)
+-        if context.pending_question and all(i.reference and not i.action for i in items):
+-            intent = Intent.ANSWER_CLARIFICATION
+-        return TurnSemantic(
+-            turn_id=turn_id,
+-            text=text,
+-            intent=intent,
+-            operation=operation,
+-            items=tuple(items),
+-            confidence=confidence,
+-        )
+-
+-
+-# --- helpers -----------------------------------------------------------------------------
+-
+-
+-def _norm(s: str) -> str:
+-    return " ".join(s.lower().split()).strip(" .!?,")
+-
+-
+-def _clean(s: str) -> str:
+-    """Collapse whitespace and strip end punctuation but keep the operator's casing."""
+-    return " ".join(s.split()).strip(" .!?,")
+-
+-
+-_ACK = re.compile(r"^(?:ok|okay|fine|roger|understood|copy|right|sure|yes)[,!.]?\s+", re.IGNORECASE)
+-
+-
+-def _split_and(clause: str) -> list[str]:
+-    """Split ``X and Y`` only when Y starts with a verb (so 'Zone A and Zone B' stays intact)."""
+-    parts = re.split(r"\s+and\s+", clause)
+-    out: list[str] = [parts[0]]
+-    for part in parts[1:]:
+-        if _starts_with_verb(_norm(part)):
+-            out.append(part)
+-        else:
+-            out[-1] = f"{out[-1]} and {part}"
+-    return out
+-
+-
+-def _starts_with_verb(c: str) -> bool:
+-    c = c.lower()
+-    heads = (
+-        TASK_VERBS + CANCEL_VERBS + MOVE_VERBS + SET_VERBS + OVERRIDE_VERBS
+-        + CONSTRAINT_PHRASES + ("keep", "prioritize", "prioritise", "add", "also", "then")
+-    )  # fmt: skip
+-    return any(re.match(rf"{re.escape(h)}(?![a-z])", c) for h in heads)
+-
+-
+-def _strip_leading(c: str) -> str:
+-    return re.sub(r"^(?:also|then|now|please|actually|instead|and)\s+", "", c, flags=re.IGNORECASE)
+-
+-
+-_CONNECTORS = frozenset(
+-    {"to", "after", "before", "with", "using", "via", "then", "until", "while", "from", "by"}
+-)
+-RESOURCE_RE = r"(?P<res>(?:uav|uas|drone|sensor|quadcopter)[ -]?[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)"
+-_ASSIGN_VERBS = ("assign", "allocate", "task", "use", "send", "dispatch", "have", "tell")
+-
+-
+-def _mention(text: str, known: set[str], *, declared: bool = False) -> RawMention:
+-    words = _norm(text).split()
+-    if not words or _CONNECTORS.intersection(words):
+-        # Never ground a place from a phrase that still contains clause structure
+-        # ("UAV-1 to survey Zone A", "Zone B after the survey"): fail loudly instead.
+-        raise UnparseableUtteranceError(f"cannot isolate a place from {text!r}")
+-    hint = next((KIND_WORDS[w] for w in words if w in KIND_WORDS), None)
+-    bare_proper = words[0] not in ("the", "a", "an") and hint is not None and len(words) >= 2
+-    is_known = _norm(text) in known or _norm(re.sub(r"^(the|a|an) ", "", _norm(text))) in known
+-    return RawMention(
+-        text=text.strip(), kind_hint=hint, declared=declared or (bare_proper and not is_known)
+-    )
+-
+-
+-def _tail(c: str) -> tuple[str, dict[str, str]]:
+-    """Peel role / priority / temporal phrases off the end of a clause."""
+-    found: dict[str, str] = {}
+-    changed = True
+-    while changed:
+-        changed = False
+-        for key, pattern in (
+-            ("temporal", TEMPORAL_RE),
+-            ("role", ROLE_RE),
+-            ("priority", PRIORITY_RE),
+-        ):
+-            m = re.search(
+-                rf"(?:,? (?:but )?(?:only )?)?(?:as (?:a |the )?)?{pattern}$", c, re.IGNORECASE
+-            )
+-            if m and key not in found:
+-                found[key] = m.group(key).lower()
+-                c = c[: m.start()].rstrip(" ,")
+-                changed = True
+-    return c, found
+-
+-
+-def _clause(c: str, known: set[str]) -> tuple[RawItem, UpdateOperation, Intent, float]:
+-    c = _strip_leading(c)
+-
+-    m = re.fullmatch(
+-        r"add (?:a )?new (?P<kind>[a-z]+) called (?P<name>.+)|new (?P<kind2>[a-z]+) (?P<name2>.+)",
+-        c,
+-        re.IGNORECASE,
+-    )
+-    if m:
+-        kind = (m.group("kind") or m.group("kind2")).lower()
+-        name = m.group("name") or m.group("name2")
+-        mention = RawMention(text=name.strip(), kind_hint=KIND_WORDS.get(kind, kind), declared=True)
+-        return (
+-            RawItem(target=mention, extra={"declaration": True}),
+-            UpdateOperation.ADD,
+-            Intent.INSTRUCT,
+-            1.0,
+-        )
+-
+-    assigned = _assignment(c, known)
+-    if assigned is not None:
+-        return assigned, UpdateOperation.ADD, Intent.INSTRUCT, 1.0
+-
+-    for verb in OVERRIDE_VERBS:
+-        m = re.fullmatch(rf"{verb} (?:the )?(?P<rest>.+)", c, re.IGNORECASE)
+-        if m:
+-            rest = m.group("rest")
+-            ref = re.fullmatch(REF_RE, rest, re.IGNORECASE)
+-            item = (
+-                RawItem(action=verb, reference=rest, precedence=verb)
+-                if ref or "restriction" in rest or "that" in rest
+-                else RawItem(action=verb, target=_mention(rest, known), precedence=verb)
+-            )
+-            return item, UpdateOperation.OVERRIDE, Intent.REVISE, 1.0
+-
+-    for phrase in sorted(CONSTRAINT_PHRASES, key=len, reverse=True):
+-        m = re.fullmatch(rf"{re.escape(phrase)}(?: (?P<rest>.+))?", c, re.IGNORECASE)
+-        if m:
+-            rest, tail = _tail(
+-                m.group("rest") or "",
+-            )
+-            item = RawItem(
+-                constraint=phrase,
+-                target=_mention(rest, known) if rest else None,
+-                temporal=tail.get("temporal"),
+-                negated=phrase.startswith(("do not", "don't", "never")),
+-            )
+-            return item, UpdateOperation.ADD, Intent.INSTRUCT, 1.0
+-
+-    for verb in CANCEL_VERBS:
+-        m = re.fullmatch(rf"{verb} (?P<rest>.+)", c, re.IGNORECASE)
+-        if m:
+-            return (
+-                _ref_or_target(verb, m.group("rest"), known),
+-                UpdateOperation.REMOVE,
+-                Intent.CANCEL,
+-                1.0,
+-            )
+-
+-    for verb in MOVE_VERBS:
+-        m = re.fullmatch(rf"{verb} (?P<subject>.+?) to (?P<dest>.+)", c, re.IGNORECASE)
+-        if m:
+-            dest, tail = _tail(m.group("dest"))
+-            item = _ref_or_target(verb, m.group("subject"), known)
+-            item = _with(item, target=_mention(dest, known), **tail)
+-            return item, UpdateOperation.MODIFY, Intent.REVISE, 1.0
+-
+-    m = re.fullmatch(r"keep (?P<rest>.+)", c, re.IGNORECASE)
+-    if m:
+-        rest, tail = _tail(re.sub(r"\bactive\b", "", m.group("rest")).strip(" ,"))
+-        item = _ref_or_target("keep", rest, known)
+-        item = _with(item, **tail)
+-        op = UpdateOperation.ADD if item.target and item.target.declared else UpdateOperation.MODIFY
+-        return item, op, Intent.REVISE, 1.0
+-
+-    m = re.fullmatch(r"prioriti[sz]e (?P<rest>.+)", c, re.IGNORECASE)
+-    if m:
+-        return (
+-            _ref_or_target("prioritize", m.group("rest"), known),
+-            UpdateOperation.MODIFY,
+-            Intent.REVISE,
+-            1.0,
+-        )
+-
+-    for verb in SET_VERBS:
+-        m = re.fullmatch(rf"{verb} (?P<rest>.+)", c, re.IGNORECASE)
+-        if m:
+-            rest, tail = _tail(m.group("rest"))
+-            if not tail:
+-                break
+-            item = _with(_ref_or_target(verb, rest, known), **tail)
+-            return item, UpdateOperation.MODIFY, Intent.REVISE, 1.0
+-
+-    for verb in sorted(TASK_VERBS, key=len, reverse=True):
+-        m = re.fullmatch(rf"{re.escape(verb)}(?: (?P<rest>.+))?", c, re.IGNORECASE)
+-        if m:
+-            dep = re.fullmatch(
+-                r"(?P<t>.+?) (?P<rel>after|before) (?P<o>(?!\d).+)", m.group("rest") or "", re.I
+-            )
+-            if dep:
+-                t_rest, tail = _tail(dep.group("t"))
+-                item = RawItem(
+-                    action=verb,
+-                    target=_mention(t_rest, known),
+-                    relation=dep.group("rel").lower(),
+-                    related=RawMention(text=dep.group("o").strip()),
+-                    **tail,
+-                )
+-                return item, UpdateOperation.ADD, Intent.INSTRUCT, 1.0
+-            rest, tail = _tail(m.group("rest") or "")
+-            target = _mention(rest, known) if rest else None
+-            item = RawItem(action=verb, target=target, **tail)
+-            return item, UpdateOperation.ADD, Intent.INSTRUCT, 1.0
+-
+-    # generic fallback: unknown verb phrase + the last recognisable place phrase -> low confidence
+-    kinds = "|".join(KIND_WORDS)
+-    pat = rf"\b(?:(?:the|a|an) )?(?:{kinds})\b(?: \S+)?"
+-    hits = list(re.finditer(pat, c, re.IGNORECASE))
+-    if hits and hits[-1].start() > 0:
+-        verb = c[: hits[-1].start()].strip().lower()
+-        rest, tail = _tail(c[hits[-1].start() :])
+-        item = RawItem(action=verb, target=_mention(rest, known), **tail)
+-        return item, UpdateOperation.ADD, Intent.INSTRUCT, 0.6
+-    raise UnparseableUtteranceError(f"no grammar rule matches {c!r}")
+-
+-
+-def _assignment(c: str, known: set[str]) -> RawItem | None:
+-    """``assign UAV-1 to survey Zone A`` / ``use UAV-1 to ...`` / ``have UAV-1 survey Zone A``.
+-
+-    Emits one item carrying the raw ``resource`` plus either a task (action + target)
+-    or a reference to an existing task. Returns ``None`` when ``c`` is not an assignment.
+-    """
+-    for verb in _ASSIGN_VERBS:
+-        m = re.fullmatch(
+-            rf"{verb} {RESOURCE_RE}(?: to| for)? (?P<rest>.+)", c, re.IGNORECASE
+-        )
+-        if not m:
+-            continue
+-        name, rest = m.group("res").strip(), m.group("rest").strip()
+-        kind = "sensor" if name.lower().startswith("sensor") else "uav"
+-        extra: dict[str, str | int | float | bool | None] = {"kind": kind}
+-        if re.fullmatch(REF_RE, rest, re.IGNORECASE):
+-            return RawItem(resource=name, reference=rest, extra=extra)
+-        for tv in sorted(TASK_VERBS, key=len, reverse=True):
+-            tm = re.fullmatch(rf"{re.escape(tv)} (?P<rest>.+)", rest, re.IGNORECASE)
+-            if tm:
+-                body, tail = _tail(tm.group("rest"))
+-                return RawItem(
+-                    action=tv, target=_mention(body, known), resource=name, extra=extra, **tail
+-                )
+-        if verb in ("assign", "allocate", "task", "dispatch"):
+-            body, tail = _tail(rest)
+-            if not tail:
+-                # "assign UAV-1 to Zone A": assignment to the (unique) task already there
+-                return RawItem(resource=name, target=_mention(body, known), extra=extra)
+-        raise UnparseableUtteranceError(f"cannot interpret the assignment {c!r}")
+-    return None
+-
+-
+-def _with(item: RawItem, **fields: object) -> RawItem:
+-    return RawItem(**{**item.model_dump(), **fields})
+-
+-
+-def _ref_or_target(verb: str, rest: str, known: set[str]) -> RawItem:
+-    rest = rest.strip()
+-    if re.fullmatch(REF_RE, rest, re.IGNORECASE):
+-        return RawItem(action=verb, reference=rest)
+-    return RawItem(action=verb, target=_mention(rest, known))
+-
+-
+-def _dominant(ops: list[UpdateOperation]) -> UpdateOperation:
+-    for op in (
+-        UpdateOperation.OVERRIDE,
+-        UpdateOperation.ADD,
+-        UpdateOperation.REMOVE,
+-        UpdateOperation.MODIFY,
+-    ):
+-        if op in ops:
+-            return op
+-    return UpdateOperation.NO_OP
+-
+-
+-def _dominant_intent(intents: list[Intent], op: UpdateOperation) -> Intent:
+-    if op is UpdateOperation.REMOVE and Intent.CANCEL in intents:
+-        return Intent.CANCEL
+-    if op in (UpdateOperation.MODIFY, UpdateOperation.OVERRIDE):
+-        return Intent.REVISE
+-    return Intent.INSTRUCT
++"""``RuleBasedInterpreter`` - a documented surface grammar (baseline B0 candidate).
++
++Segments an utterance into clauses and labels each with **raw** fields. It
++does NOT normalise vocabulary (that is ``context/``): it only recognises
++*where* the verb, target, reference, role, priority, temporal and precedence
++phrases are. The lexicon below is a surface lexicon for segmentation - not the
++canonical ontology and not the raw->canonical table.
++
++Grammar (per clause; clauses split on ``;``, ``, then``, `` and then``, `` and ``
++when both sides start with a verb):
++
++    NO_OP      := ok | okay | fine | roger | understood | copy | no change |
++                  keep (that|the previous|the current) plan
++    AGAIN      := do (that|it) again | repeat that | again
++    ANSWER     := <bare reference or noun phrase>   (only while a question is pending)
++    OVERRIDE   := (override|lift|waive|ignore|disregard|suspend) REF_OR_TARGET
++    CONSTRAINT := (do not|don't|never) enter TARGET |
++                  (avoid|stay out of|keep out of|stay within|...) TARGET [TEMPORAL]
++    CANCEL     := (cancel|drop|abort|remove|stop|scrap|skip) REF_OR_TARGET
++    MOVE       := (move|relocate|redirect|shift|send) REF_OR_TARGET to TARGET [TEMPORAL]
++    KEEP       := keep REF_OR_TARGET [active] [, but] [only] [as (a|the)? ROLE]
++    SET        := (make|set|mark|treat) REF_OR_TARGET [as|the]? PRIORITY | prioritize TARGET
++    DECLARE    := add (a )?new KIND called NAME | new KIND NAME
++    TASK       := VERB TARGET [ROLE] [PRIORITY] [TEMPORAL]
++    REF        := it | that | this | that one | this one | the other one | the previous one |
++                  the first one | the last one | T-<n> | C-<n> |
++                  the <words> (inspection|survey|patrol|task|restriction|...)
++    TARGET     := [the] KIND NAME | NAME KIND | NAME   (NAME = designator token(s))
++    ROLE       := backup | fallback | primary | secondary route | reserve | alternate
++    PRIORITY   := (top|highest|first|second|secondary|third|lowest|last) priority |
++                  priority <n> | (higher|lower) priority
++    TEMPORAL   := for <n> UNIT [only] | <n> UNIT only | at HH:MM | from HH:MM to HH:MM |
++                  HH:MM-HH:MM | by HH:MM | in <n> UNIT | within <n> UNIT | after <n> UNIT
++
++Declaration rule (DEC-027): a target is ``declared`` only when introduced by
++DECLARE, or when it is a bare proper-name form (kind keyword + designator with
++no leading article, e.g. "Zone A", "Route Red") that is not among the known
++entities. Definite descriptions ("the north tower") are always references.
++
++Anything the grammar does not match raises ``UnparseableUtteranceError``.
++Confidence is 1.0 for a full match, 0.6 when a clause was matched only by
++the generic TASK fallback with an unknown verb.
++"""
++
++import re
++from dataclasses import dataclass
++
++from missionstate.parsing.interpreter import UnparseableUtteranceError
++from missionstate.schema.enums import Intent, UpdateOperation
++from missionstate.schema.interpretation import InterpretationContext
++from missionstate.schema.turn import RawItem, RawMention, TurnSemantic
++
++KIND_WORDS = {
++    "zone": "zone", "sector": "zone", "region": "zone",
++    "area": "area", "field": "area", "site": "area",
++    "route": "route", "corridor": "route", "path": "route", "lane": "route",
++    "waypoint": "waypoint", "checkpoint": "waypoint", "point": "waypoint",
++    "tower": "structure", "building": "structure", "bridge": "structure", "station": "structure",
++    "mast": "structure", "depot": "structure", "warehouse": "structure", "hangar": "structure",
++    "structure": "structure",
++}  # fmt: skip
++TASK_VERBS = (
++    "take a look at", "keep an eye on", "return to base", "fly along", "look for", "look at",
++    "drop off", "go to", "fly to", "proceed to", "head to", "go home", "come back",
++    "survey", "scan", "map", "sweep", "inspect", "check", "examine", "patrol", "circle",
++    "monitor", "watch", "observe", "search", "find", "track", "follow", "tail", "deliver",
++    "bring", "hold", "hover", "wait", "loiter", "return", "rtb", "traverse", "take", "use",
++    "fly", "enter", "cross", "transit",
++)  # fmt: skip
++CANCEL_VERBS = ("cancel", "drop", "abort", "remove", "stop", "scrap", "skip", "delete", "forget")
++MOVE_VERBS = ("move", "relocate", "redirect", "shift", "send")
++SET_VERBS = ("make", "set", "mark", "treat")
++OVERRIDE_VERBS = ("override", "lift", "waive", "ignore", "disregard", "suspend")
++CONSTRAINT_PHRASES = (
++    "do not enter", "don't enter", "never enter", "avoid", "stay out of", "keep out of",
++    "steer clear of", "stay within", "stay inside", "remain within", "remain in", "keep within",
++    "do not leave", "keep away from", "stay away from", "keep clear of", "keep distance from",
++    "no flights", "no flying", "ground the swarm",
++)  # fmt: skip
++NO_OP_PHRASES = (
++    "ok", "okay", "fine", "roger", "understood", "copy", "no change", "keep that plan",
++    "keep the previous plan", "keep the current plan", "keep the plan", "carry on",
++)  # fmt: skip
++AGAIN_PHRASES = ("do that again", "do it again", "repeat that", "again")
++ROLE_RE = (
++    r"(?:as (?:a |the )?)?"
++    r"(?P<role>backup|fallback|primary|secondary route|reserve|alternate|alternative)"
++)
++PRIORITY_RE = (
++    r"(?P<priority>(?:the )?(?:top|highest|first|second|secondary|third|lowest|last|higher|lower)"
++    r"(?: priority| target)?|priority \d+)"
++)
++UNIT = r"(?:s|secs?|seconds?|m|mins?|minutes?|h|hrs?|hours?)"
++CLOCK = r"\d{1,2}:\d{2}"
++TEMPORAL_RE = (
++    rf"(?P<temporal>(?:only )?for \d+ ?{UNIT}(?: only)?|\d+ ?{UNIT} only|"
++    rf"(?:from |between )?{CLOCK} ?(?:to|and|-|until|till) ?{CLOCK}|"
++    rf"at {CLOCK}(?: for \d+ ?{UNIT})?|"
++    rf"(?:by|before|until|till|no later than) {CLOCK}|"
++    rf"(?:in|after|within) \d+ ?{UNIT}(?: for \d+ ?{UNIT})?)"
++)
++REF_RE = (
++    r"(?P<reference>it|that|this|that one|this one|the one|the other one|the previous one|"
++    r"(?:that|this) (?:task|restriction|constraint|rule|limit|ban|inspection|survey|patrol|"
++    r"search|delivery|flight|monitoring)|"
++    r"the earlier one|the first one|the last one|the original one|[TC]-\d+|"
++    r"the (?:[a-z]+ ){0,4}(?:inspection|survey|patrol|task|restriction|constraint|rule|limit|ban|"
++    r"monitoring|search|delivery|flight|fallback|backup))"
++)
++_SPLIT = re.compile(r"\s*;\s*|\s*,\s*then\s+|\s+and then\s+")
++
++
++@dataclass(frozen=True)
++class RuleBasedInterpreter:
++    name: str = "rules"
++
++    def interpret(self, text: str, turn_id: int, context: InterpretationContext) -> TurnSemantic:
++        clauses = [c for c in _SPLIT.split(text.strip()) if c]
++        clauses = [sub for c in clauses for sub in _split_and(c)]
++        if not clauses:
++            raise UnparseableUtteranceError("empty utterance")
++        known = {_norm(e.name) for e in context.known_entities} | {
++            _norm(a) for e in context.known_entities for a in e.aliases
++        }
++        items: list[RawItem] = []
++        ops: list[UpdateOperation] = []
++        intents: list[Intent] = []
++        confidence = 1.0
++        for clause in clauses:
++            c = _clean(_ACK.sub("", _clean(clause)))
++            if _norm(c) in NO_OP_PHRASES or not c:
++                ops.append(UpdateOperation.NO_OP)
++                intents.append(Intent.ACKNOWLEDGE)
++                continue
++            if _norm(c) in AGAIN_PHRASES:
++                items.append(RawItem(action="do that again"))
++                ops.append(UpdateOperation.ADD)
++                intents.append(Intent.INSTRUCT)
++                continue
++            try:
++                item, op, intent, conf = _clause(c, known)
++            except UnparseableUtteranceError:
++                if context.pending_question is None or len(clauses) != 1:
++                    raise
++                # ANSWER := a bare reference / noun phrase while a question is open
++                item, op, intent, conf = (
++                    RawItem(reference=c),
++                    UpdateOperation.MODIFY,
++                    Intent.ANSWER_CLARIFICATION,
++                    1.0,
++                )
++            items.append(item)
++            ops.append(op)
++            intents.append(intent)
++            confidence = min(confidence, conf)
++        if all(o is UpdateOperation.NO_OP for o in ops):
++            return TurnSemantic(
++                turn_id=turn_id,
++                text=text,
++                intent=Intent.ACKNOWLEDGE,
++                operation=UpdateOperation.NO_OP,
++            )
++        operation = _dominant(ops)
++        intent = _dominant_intent(intents, operation)
++        if context.pending_question and all(i.reference and not i.action for i in items):
++            intent = Intent.ANSWER_CLARIFICATION
++        return TurnSemantic(
++            turn_id=turn_id,
++            text=text,
++            intent=intent,
++            operation=operation,
++            items=tuple(items),
++            confidence=confidence,
++        )
++
++
++# --- helpers -----------------------------------------------------------------------------
++
++
++def _norm(s: str) -> str:
++    return " ".join(s.lower().split()).strip(" .!?,")
++
++
++def _clean(s: str) -> str:
++    """Collapse whitespace and strip end punctuation but keep the operator's casing."""
++    return " ".join(s.split()).strip(" .!?,")
++
++
++_ACK = re.compile(r"^(?:ok|okay|fine|roger|understood|copy|right|sure|yes)[,!.]?\s+", re.IGNORECASE)
++
++
++def _split_and(clause: str) -> list[str]:
++    """Split ``X and Y`` only when Y starts with a verb (so 'Zone A and Zone B' stays intact)."""
++    parts = re.split(r"\s+and\s+", clause)
++    out: list[str] = [parts[0]]
++    for part in parts[1:]:
++        if _starts_with_verb(_norm(part)):
++            out.append(part)
++        else:
++            out[-1] = f"{out[-1]} and {part}"
++    return out
++
++
++def _starts_with_verb(c: str) -> bool:
++    c = c.lower()
++    heads = (
++        TASK_VERBS + CANCEL_VERBS + MOVE_VERBS + SET_VERBS + OVERRIDE_VERBS
++        + CONSTRAINT_PHRASES + ("keep", "prioritize", "prioritise", "add", "also", "then")
++    )  # fmt: skip
++    return any(re.match(rf"{re.escape(h)}(?![a-z])", c) for h in heads)
++
++
++def _strip_leading(c: str) -> str:
++    return re.sub(r"^(?:also|then|now|please|actually|instead|and)\s+", "", c, flags=re.IGNORECASE)
++
++
++_CONNECTORS = frozenset(
++    {"to", "after", "before", "with", "using", "via", "then", "until", "while", "from", "by",
++     "not", "no", "never", "without", "but", "except", "excluding", "nor", "rather"}
++)
++RESOURCE_RE = r"(?P<res>(?:uav|uas|drone|sensor|quadcopter)[ -]?[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)"
++_ASSIGN_VERBS = ("assign", "allocate", "task", "use", "send", "dispatch", "have", "tell")
++
++
++def _mention(text: str, known: set[str], *, declared: bool = False) -> RawMention:
++    words = _norm(text).split()
++    if not words or _CONNECTORS.intersection(words):
++        # Never ground a place from a phrase that still contains clause structure
++        # ("UAV-1 to survey Zone A", "Zone B after the survey"): fail loudly instead.
++        raise UnparseableUtteranceError(f"cannot isolate a place from {text!r}")
++    hint = next((KIND_WORDS[w] for w in words if w in KIND_WORDS), None)
++    bare_proper = words[0] not in ("the", "a", "an") and hint is not None and len(words) >= 2
++    is_known = _norm(text) in known or _norm(re.sub(r"^(the|a|an) ", "", _norm(text))) in known
++    return RawMention(
++        text=text.strip(), kind_hint=hint, declared=declared or (bare_proper and not is_known)
++    )
++
++
++def _tail(c: str) -> tuple[str, dict[str, str]]:
++    """Peel role / priority / temporal phrases off the end of a clause."""
++    found: dict[str, str] = {}
++    changed = True
++    while changed:
++        changed = False
++        for key, pattern in (
++            ("temporal", TEMPORAL_RE),
++            ("role", ROLE_RE),
++            ("priority", PRIORITY_RE),
++        ):
++            m = re.search(
++                rf"(?:,? (?:but )?(?:only )?)?(?:as (?:a |the )?)?{pattern}$", c, re.IGNORECASE
++            )
++            if m and key not in found:
++                found[key] = m.group(key).lower()
++                c = c[: m.start()].rstrip(" ,")
++                changed = True
++    return c, found
++
++
++def _clause(c: str, known: set[str]) -> tuple[RawItem, UpdateOperation, Intent, float]:
++    c = _strip_leading(c)
++
++    m = re.fullmatch(
++        r"add (?:a )?new (?P<kind>[a-z]+) called (?P<name>.+)|new (?P<kind2>[a-z]+) (?P<name2>.+)",
++        c,
++        re.IGNORECASE,
++    )
++    if m:
++        kind = (m.group("kind") or m.group("kind2")).lower()
++        name = m.group("name") or m.group("name2")
++        mention = RawMention(text=name.strip(), kind_hint=KIND_WORDS.get(kind, kind), declared=True)
++        return (
++            RawItem(target=mention, extra={"declaration": True}),
++            UpdateOperation.ADD,
++            Intent.INSTRUCT,
++            1.0,
++        )
++
++    assigned = _assignment(c, known)
++    if assigned is not None:
++        return assigned, UpdateOperation.ADD, Intent.INSTRUCT, 1.0
++
++    for verb in OVERRIDE_VERBS:
++        m = re.fullmatch(rf"{verb} (?:the )?(?P<rest>.+)", c, re.IGNORECASE)
++        if m:
++            rest = m.group("rest")
++            ref = re.fullmatch(REF_RE, rest, re.IGNORECASE)
++            item = (
++                RawItem(action=verb, reference=rest, precedence=verb)
++                if ref or "restriction" in rest or "that" in rest
++                else RawItem(action=verb, target=_mention(rest, known), precedence=verb)
++            )
++            return item, UpdateOperation.OVERRIDE, Intent.REVISE, 1.0
++
++    for phrase in sorted(CONSTRAINT_PHRASES, key=len, reverse=True):
++        m = re.fullmatch(rf"{re.escape(phrase)}(?: (?P<rest>.+))?", c, re.IGNORECASE)
++        if m:
++            rest, tail = _tail(
++                m.group("rest") or "",
++            )
++            item = RawItem(
++                constraint=phrase,
++                target=_mention(rest, known) if rest else None,
++                temporal=tail.get("temporal"),
++                negated=phrase.startswith(("do not", "don't", "never")),
++            )
++            return item, UpdateOperation.ADD, Intent.INSTRUCT, 1.0
++
++    for verb in CANCEL_VERBS:
++        m = re.fullmatch(rf"{verb} (?P<rest>.+)", c, re.IGNORECASE)
++        if m:
++            return (
++                _ref_or_target(verb, m.group("rest"), known),
++                UpdateOperation.REMOVE,
++                Intent.CANCEL,
++                1.0,
++            )
++
++    for verb in MOVE_VERBS:
++        m = re.fullmatch(rf"{verb} (?P<subject>.+?) to (?P<dest>.+)", c, re.IGNORECASE)
++        if m:
++            dest, tail = _tail(m.group("dest"))
++            item = _ref_or_target(verb, m.group("subject"), known)
++            item = _with(item, target=_mention(dest, known), **tail)
++            return item, UpdateOperation.MODIFY, Intent.REVISE, 1.0
++
++    m = re.fullmatch(r"keep (?P<rest>.+)", c, re.IGNORECASE)
++    if m:
++        rest, tail = _tail(re.sub(r"\bactive\b", "", m.group("rest")).strip(" ,"))
++        item = _ref_or_target("keep", rest, known)
++        item = _with(item, **tail)
++        op = UpdateOperation.ADD if item.target and item.target.declared else UpdateOperation.MODIFY
++        return item, op, Intent.REVISE, 1.0
++
++    m = re.fullmatch(r"prioriti[sz]e (?P<rest>.+)", c, re.IGNORECASE)
++    if m:
++        return (
++            _ref_or_target("prioritize", m.group("rest"), known),
++            UpdateOperation.MODIFY,
++            Intent.REVISE,
++            1.0,
++        )
++
++    for verb in SET_VERBS:
++        m = re.fullmatch(rf"{verb} (?P<rest>.+)", c, re.IGNORECASE)
++        if m:
++            rest, tail = _tail(m.group("rest"))
++            if not tail:
++                break
++            item = _with(_ref_or_target(verb, rest, known), **tail)
++            return item, UpdateOperation.MODIFY, Intent.REVISE, 1.0
++
++    for verb in sorted(TASK_VERBS, key=len, reverse=True):
++        m = re.fullmatch(rf"{re.escape(verb)}(?: (?P<rest>.+))?", c, re.IGNORECASE)
++        if m:
++            dep = re.fullmatch(
++                r"(?P<t>.+?) (?P<rel>after|before) (?P<o>(?!\d).+)", m.group("rest") or "", re.I
++            )
++            if dep:
++                t_rest, tail = _tail(dep.group("t"))
++                item = RawItem(
++                    action=verb,
++                    target=_mention(t_rest, known),
++                    relation=dep.group("rel").lower(),
++                    related=RawMention(text=dep.group("o").strip()),
++                    **tail,
++                )
++                return item, UpdateOperation.ADD, Intent.INSTRUCT, 1.0
++            rest, tail = _tail(m.group("rest") or "")
++            target = _mention(rest, known) if rest else None
++            item = RawItem(action=verb, target=target, **tail)
++            return item, UpdateOperation.ADD, Intent.INSTRUCT, 1.0
++
++    # generic fallback: unknown verb phrase + the last recognisable place phrase -> low confidence
++    kinds = "|".join(KIND_WORDS)
++    pat = rf"\b(?:(?:the|a|an) )?(?:{kinds})\b(?: \S+)?"
++    hits = list(re.finditer(pat, c, re.IGNORECASE))
++    if hits and hits[-1].start() > 0:
++        verb = c[: hits[-1].start()].strip().lower()
++        rest, tail = _tail(c[hits[-1].start() :])
++        item = RawItem(action=verb, target=_mention(rest, known), **tail)
++        return item, UpdateOperation.ADD, Intent.INSTRUCT, 0.6
++    raise UnparseableUtteranceError(f"no grammar rule matches {c!r}")
++
++
++def _assignment(c: str, known: set[str]) -> RawItem | None:
++    """``assign UAV-1 to survey Zone A`` / ``use UAV-1 to ...`` / ``have UAV-1 survey Zone A``.
++
++    Emits one item carrying the raw ``resource`` plus either a task (action + target)
++    or a reference to an existing task. Returns ``None`` when ``c`` is not an assignment.
++    """
++    for verb in _ASSIGN_VERBS:
++        m = re.fullmatch(
++            rf"{verb} {RESOURCE_RE}(?: to| for)? (?P<rest>.+)", c, re.IGNORECASE
++        )
++        if not m:
++            continue
++        name, rest = m.group("res").strip(), m.group("rest").strip()
++        kind = "sensor" if name.lower().startswith("sensor") else "uav"
++        extra: dict[str, str | int | float | bool | None] = {"kind": kind}
++        if re.fullmatch(REF_RE, rest, re.IGNORECASE):
++            return RawItem(resource=name, reference=rest, extra=extra)
++        for tv in sorted(TASK_VERBS, key=len, reverse=True):
++            tm = re.fullmatch(rf"{re.escape(tv)} (?P<rest>.+)", rest, re.IGNORECASE)
++            if tm:
++                body, tail = _tail(tm.group("rest"))
++                return RawItem(
++                    action=tv, target=_mention(body, known), resource=name, extra=extra, **tail
++                )
++        if verb in ("assign", "allocate", "task", "dispatch"):
++            body, tail = _tail(rest)
++            if not tail:
++                # "assign UAV-1 to Zone A": assignment to the (unique) task already there
++                return RawItem(resource=name, target=_mention(body, known), extra=extra)
++        raise UnparseableUtteranceError(f"cannot interpret the assignment {c!r}")
++    return None
++
++
++def _with(item: RawItem, **fields: object) -> RawItem:
++    return RawItem(**{**item.model_dump(), **fields})
++
++
++def _ref_or_target(verb: str, rest: str, known: set[str]) -> RawItem:
++    rest = rest.strip()
++    if re.fullmatch(REF_RE, rest, re.IGNORECASE):
++        return RawItem(action=verb, reference=rest)
++    return RawItem(action=verb, target=_mention(rest, known))
++
++
++def _dominant(ops: list[UpdateOperation]) -> UpdateOperation:
++    for op in (
++        UpdateOperation.OVERRIDE,
++        UpdateOperation.ADD,
++        UpdateOperation.REMOVE,
++        UpdateOperation.MODIFY,
++    ):
++        if op in ops:
++            return op
++    return UpdateOperation.NO_OP
++
++
++def _dominant_intent(intents: list[Intent], op: UpdateOperation) -> Intent:
++    if op is UpdateOperation.REMOVE and Intent.CANCEL in intents:
++        return Intent.CANCEL
++    if op in (UpdateOperation.MODIFY, UpdateOperation.OVERRIDE):
++        return Intent.REVISE
++    return Intent.INSTRUCT
+diff --git a/nlp/src/missionstate/ui/aeris/app.py b/nlp/src/missionstate/ui/aeris/app.py
+index 6e23a5d..faafa0e 100644
+--- a/nlp/src/missionstate/ui/aeris/app.py
++++ b/nlp/src/missionstate/ui/aeris/app.py
+@@ -6,18 +6,24 @@ from missionstate.ui.aeris import components as c
+ from missionstate.ui.aeris import theme
+ from missionstate.ui.aeris.client import Api, ApiError
+ from missionstate.ui.aeris.pages import (
+-    command,
++    decision_trace,
+     history,
++    mission_control,
+     mission_state,
+-    overview,
+     research,
+-    validation,
+ )
+ 
+-NAV = [
+-    "Command Workspace", "Mission Overview", "Mission State",
+-    "Validation Center", "Mission History", "Research & Evaluation",
+-]  # fmt: skip
++NAV = ["Mission Control", "Mission State", "Decision Trace", "Mission History", "Research Lab"]
++SESSION_KEYS = ("last_error", "transcript", "transcript_raw", "audio_hash", "voice_error")
++
++PURPOSE = (
++    "Tell AERIS how to revise a multi-UAV mission in plain English. It either applies the change "
++    "to a typed, versioned mission state, rejects it with a reason, or asks you to clarify."
++)
++SCOPE = (
++    "Research prototype for symbolic mission planning only. It does not fly, navigate or "
++    "track any aircraft."
++)
+ 
+ 
+ def _ensure_session(api: Api) -> str:
+@@ -38,66 +44,62 @@ def _ensure_session(api: Api) -> str:
+     return str(sid)
+ 
+ 
+-def _sidebar(api: Api, sid: str) -> None:
++def _activate(sid: str, note: str) -> None:
++    st.session_state["sid"] = sid
++    st.session_state["session_note"] = note
++    for k in SESSION_KEYS:
++        st.session_state.pop(k, None)
++    st.query_params["session"] = sid
++    st.rerun()
++
++
++def _sidebar(api: Api, sid: str, interpreter: str, strict: bool) -> None:
+     with st.sidebar:
+-        st.markdown(
+-            '<div class="aeris-brand">AER<span>I</span>S</div><div class="aeris-sub">Session</div>',
+-            unsafe_allow_html=True,
++        c.heading("Mission session")
++        c.rows(
++            [
++                ("Active", sid),
++                ("Interpreter", interpreter),
++                ("References", "strict" if strict else "lenient"),
++            ],
++            mono_values=True,
+         )
+-        c.rows([("Active session", sid)], mono_values=True)
+         if st.session_state.get("session_note"):
+             c.note(st.session_state["session_note"])
++        if st.button("Start a new empty mission", key="new_session_btn", width="stretch"):
++            new = api.create_session()["session_id"]
++            _activate(new, f"Created new session {new}; {sid} remains stored.")
+         others = [s for s in api.sessions() if s != sid]
+         if others:
+-            target = st.selectbox("Switch to stored session", others, key="switch_target")
++            target = st.selectbox("Stored sessions", others, key="switch_target")
+             if st.button("Switch session", key="switch_btn", width="stretch"):
+-                st.session_state["sid"] = target
+-                st.session_state["session_note"] = f"Switched to session {target}."
+-                for k in ("sel_turn", "transcript", "transcript_raw", "audio_hash", "flash"):
+-                    st.session_state.pop(k, None)
+-                st.query_params["session"] = target
+-                st.rerun()
+-        st.markdown(
+-            '<div class="aeris-sub" style="margin-top:14px">New session</div>',
+-            unsafe_allow_html=True,
+-        )
+-        st.caption("The current session stays stored and can be resumed later.")
+-        if st.button("Create new session", key="new_session_btn", width="stretch"):
+-            new = api.create_session()["session_id"]
+-            st.session_state["sid"] = new
+-            st.session_state["session_note"] = f"Created new session {new}; {sid} remains stored."
+-            for k in ("sel_turn", "transcript", "transcript_raw", "audio_hash", "flash"):
+-                st.session_state.pop(k, None)
+-            st.query_params["session"] = new
+-            st.rerun()
++                _activate(target, f"Switched to session {target}.")
+ 
+ 
+ def main() -> None:
+     st.set_page_config(
+-        page_title="AERIS · Autonomous Swarm Mission Operations",
++        page_title="AERIS · Mission-state revision",
+         layout="wide",
+-        initial_sidebar_state="expanded",
++        initial_sidebar_state="auto",
+     )
+-    st.markdown(theme.CSS, unsafe_allow_html=True)
+-    api = Api()
+-
+-    top_l, top_r = st.columns([3, 2])
+-    top_l.markdown(
+-        '<div class="aeris-brand">AER<span>I</span>S</div><div class="aeris-sub">Autonomous Swarm Mission Operations</div>',
+-        unsafe_allow_html=True,
++    c.html_block(theme.CSS)
++    c.html_block(
++        '<div class="aeris-brand">AER<span>I</span>S</div>'
++        f'<div class="aeris-purpose">{c.esc(PURPOSE)}</div>'
++        f'<div class="aeris-scope">{c.esc(SCOPE)}</div>'
+     )
+     page = st.radio("aeris-nav", NAV, horizontal=True, label_visibility="collapsed", key="page")
+ 
++    api = Api()
+     try:
+         health = api.health()
+     except ApiError as err:
+-        top_r.markdown(c.chip("API offline", "err"), unsafe_allow_html=True)
+-        if page == "Research & Evaluation":
++        if page == "Research Lab":
+             research.render()
+             return
+         st.error(f"Backend unavailable ({err.kind}): {err.detail}")
+         st.markdown(
+-            "Start it with `scripts/run_app.sh` (or `uvicorn missionstate.api.app:create_app --factory --port 8000`), then reload. Research & Evaluation still works offline."
++            "Start it with `scripts/run_app.sh`, then reload. The Research Lab still works offline."
+         )
+         return
+ 
+@@ -108,26 +110,29 @@ def main() -> None:
+         hist = api.history(sid)
+     except ApiError as err:
+         st.error(f"Could not load the session ({err.kind}): {err.detail}")
++        st.caption(
++            "A session saved by an earlier version can fail to replay under the current rules. "
++            "It stays stored and unchanged."
++        )
++        if st.button("Start a new empty mission", key="recover_session_btn"):
++            try:
++                _activate(api.create_session()["session_id"], "Started a new session.")
++            except ApiError as again:
++                st.error(f"Could not create a session: {again.detail}")
+         return
+ 
+     interp = health["interpreter"]
+-    fallback = "fallback" in interp
+-    top_r.markdown(
+-        f"{c.chip('API online', 'ok')} {c.chip('Interpreter: ' + interp, 'warn' if fallback or 'ollama' in interp else 'info')} "
+-        f"{c.chip('Strict references' if ctx.get('strict_salience') else 'Lenient references', 'muted')}",
+-        unsafe_allow_html=True,
+-    )
+-    _sidebar(api, sid)
++    _sidebar(api, sid, interp, bool(ctx.get("strict_salience")))
++    if "fallback" in interp:
++        c.note(f"The language model is unavailable, so the rule interpreter is in use: {interp}", warn=True)
+ 
+-    if page == "Command Workspace":
+-        command.render(api, sid, ctx, state, hist)
+-    elif page == "Mission Overview":
+-        overview.render(ctx, state, hist)
++    if page == "Mission Control":
++        mission_control.render(api, sid, ctx, state, hist)
+     elif page == "Mission State":
+         mission_state.render(api, sid, state)
+-    elif page == "Validation Center":
+-        validation.render(state, hist)
++    elif page == "Decision Trace":
++        decision_trace.render(api, sid, state, hist)
+     elif page == "Mission History":
+-        history.render(state, hist)
++        history.render(api, sid, state, hist)
+     else:
+         research.render()
+diff --git a/nlp/src/missionstate/ui/aeris/components.py b/nlp/src/missionstate/ui/aeris/components.py
+index c64eac7..3394299 100644
+--- a/nlp/src/missionstate/ui/aeris/components.py
++++ b/nlp/src/missionstate/ui/aeris/components.py
+@@ -7,12 +7,18 @@ from typing import Any
+ import streamlit as st
+ 
+ from missionstate.ui.aeris import theme
++from missionstate.ui.aeris import view_models as vm
+ 
+ 
+ def esc(value: object) -> str:
+     return html.escape("" if value is None else str(value), quote=True)
+ 
+ 
++def html_block(markup: str) -> None:
++    """Render trusted, already-escaped markup."""
++    st.markdown(markup, unsafe_allow_html=True)
++
++
+ def chip(label: object, kind: str = "muted") -> str:
+     color = theme.KIND_COLOR.get(kind, theme.TEXT_2)
+     return (
+@@ -20,8 +26,9 @@ def chip(label: object, kind: str = "muted") -> str:
+     )
+ 
+ 
+-def panel_header(title: str) -> None:
+-    st.markdown(f'<div class="aeris-panel-h">{esc(title)}</div>', unsafe_allow_html=True)
++def heading(title: str, hint: str = "") -> None:
++    sub = f'<div class="aeris-hint">{esc(hint)}</div>' if hint else ""
++    html_block(f'<div class="aeris-h">{esc(title)}</div>{sub}')
+ 
+ 
+ def rows(pairs: Iterable[tuple[str, object]], *, mono_values: bool = False) -> None:
+@@ -30,29 +37,74 @@ def rows(pairs: Iterable[tuple[str, object]], *, mono_values: bool = False) -> N
+         f'<div class="aeris-row"><span class="aeris-k">{esc(k)}</span><span class="{cls}">{esc(v)}</span></div>'
+         for k, v in pairs
+     )
+-    st.markdown(body or '<span class="aeris-muted">none</span>', unsafe_allow_html=True)
++    html_block(body or '<span class="aeris-muted">none</span>')
+ 
+ 
+-def html_block(markup: str) -> None:
+-    """Render trusted, already-escaped markup."""
+-    st.markdown(markup, unsafe_allow_html=True)
++def stats(pairs: Iterable[tuple[str, object]]) -> None:
++    body = "".join(
++        f'<div class="aeris-stat"><div class="k">{esc(k)}</div><div class="v">{esc(v)}</div></div>'
++        for k, v in pairs
++    )
++    html_block(f'<div class="aeris-stats">{body}</div>')
+ 
+ 
+ def note(text: str, warn: bool = False) -> None:
+-    st.markdown(
+-        f'<div class="{"aeris-warn" if warn else "aeris-note"}">{esc(text)}</div>',
+-        unsafe_allow_html=True,
+-    )
++    html_block(f'<div class="{"aeris-warn" if warn else "aeris-note"}">{esc(text)}</div>')
+ 
+ 
+ def empty(text: str) -> None:
+-    st.markdown(
+-        f'<div class="aeris-muted" style="padding:8px 0">{esc(text)}</div>', unsafe_allow_html=True
+-    )
++    html_block(f'<div class="aeris-muted" style="padding:8px 0">{esc(text)}</div>')
+ 
+ 
+ def table(data: list[Mapping[str, Any]] | list[dict[str, Any]], **kw: Any) -> None:
+     if not data:
+-        empty("No records.")
++        empty("None.")
+         return
+     st.dataframe(data, hide_index=True, width="stretch", **kw)
++
++
++def bullet_list(items: Iterable[str]) -> str:
++    return "<ul>" + "".join(f"<li>{esc(i)}</li>" for i in items) + "</ul>"
++
++
++def outcome_card(rec: dict[str, Any], state: dict[str, Any]) -> None:
++    """Status, instruction, whether the state changed, why, and what changed."""
++    s = vm.outcome_summary(rec, state)
++    color = theme.KIND_COLOR[s["kind"]]
++    parts = [
++        f'<div class="aeris-card aeris-outcome" style="border-left-color:{color}">',
++        f'{chip(s["label"], s["kind"])} <span class="aeris-quote">Turn {rec["turn_id"]}: “{esc(rec["utterance"])}”</span>',
++        f'<div class="headline">{esc(s["headline"])}</div>',
++        f"<div>{esc(s['state_line'])}</div>",
++        f'<div class="sect">Why</div>{bullet_list(s["why"])}',
++    ]
++    if s["changes"]:
++        parts.append(f'<div class="sect">What changed</div>{bullet_list(s["changes"])}')
++    if s["next_step"]:
++        parts.append(f'<div class="sect">What you can do</div><div>{esc(s["next_step"])}</div>')
++    parts.append("</div>")
++    html_block("".join(parts))
++
++
++def task_cards(board: list[dict[str, Any]]) -> None:
++    for t in board:
++        tags = ""
++        if t["priority"]:
++            tags += " " + chip(f"priority {t['priority']}", "info")
++        if t["role"] == "backup":
++            tags += " " + chip("backup", "muted")
++        details = [("UAVs", ", ".join(t["uavs"]) or "none assigned")]
++        if t["restrictions"]:
++            details.append(("Active restrictions on this place", "; ".join(t["restrictions"])))
++        if t["timing"]:
++            details.append(("Timing", "; ".join(t["timing"])))
++        if t["after"]:
++            details.append(("Starts after", "; ".join(t["after"])))
++        body = "".join(
++            f'<div class="aeris-row"><span class="aeris-k">{esc(k)}</span><span class="aeris-v">{esc(v)}</span></div>'
++            for k, v in details
++        )
++        html_block(
++            f'<div class="aeris-card"><div class="title"><span class="aeris-mono aeris-muted">{esc(t["id"])}</span> '
++            f"{esc(t['title'])}{tags}</div>{body}</div>"
++        )
+diff --git a/nlp/src/missionstate/ui/aeris/pages/command.py b/nlp/src/missionstate/ui/aeris/pages/command.py
+deleted file mode 100644
+index bcaa4aa..0000000
+--- a/nlp/src/missionstate/ui/aeris/pages/command.py
++++ /dev/null
+@@ -1,319 +0,0 @@
+-"""Command Workspace: Mission Context | Operator Conversation | Interpretation Inspector."""
+-
+-import hashlib
+-from typing import Any
+-
+-import streamlit as st
+-
+-from missionstate.ui.aeris import components as c
+-from missionstate.ui.aeris import view_models as vm
+-from missionstate.ui.aeris.client import Api, ApiError
+-
+-EXAMPLES = [
+-    "Survey Zone A.",
+-    "Use UAV-1 to survey Zone B.",
+-    "Patrol Zone C after the survey.",
+-    "Make that the highest priority.",
+-    "Do not enter Zone Red.",
+-    "Override that restriction.",
+-]
+-
+-
+-def submit(api: Api, sid: str, text: str, source: str = "text", raw: str | None = None) -> bool:
+-    """Send one instruction through the real backend. Returns True if the backend answered."""
+-    if st.session_state.get("busy"):
+-        return False  # a submission is already in flight; never double-send
+-    st.session_state["busy"] = True
+-    try:
+-        with st.spinner("Processing: interpretation → resolution → validation → transition…"):
+-            rec = api.submit(sid, text, source, raw)
+-        st.session_state["flash"] = (
+-            "info",
+-            f"Turn {rec['turn_id']}: {vm.STATUS_LABEL.get(rec['status'], rec['status'])}",
+-        )
+-        st.session_state["sel_turn"] = None  # follow the newest turn
+-        return True
+-    except ApiError as err:
+-        st.session_state["flash"] = ("err", f"Instruction not delivered ({err.kind}): {err.detail}")
+-        return False
+-    finally:
+-        st.session_state["busy"] = False
+-
+-
+-def render(
+-    api: Api, sid: str, ctx: dict[str, Any], state: dict[str, Any], history: list[dict[str, Any]]
+-) -> None:
+-    left, mid, right = st.columns([1.05, 1.75, 1.3], gap="medium")
+-    with left:
+-        _context_panel(state, sid)
+-    with mid:
+-        _conversation(api, sid, ctx, history)
+-    with right:
+-        _inspector(history, state)
+-
+-
+-# --- LEFT -----------------------------------------------------------------------------------
+-
+-
+-def _context_panel(state: dict[str, Any], sid: str) -> None:
+-    c.panel_header("Mission context")
+-    c.rows(
+-        [
+-            ("Mission", state["mission_id"]),
+-            ("State version", f"v{state['state_version']}"),
+-            ("Session", sid),
+-        ],
+-        mono_values=True,
+-    )
+-    nm = vm.names(state)
+-
+-    c.panel_header("Tasks")
+-    if not state["tasks"]:
+-        c.empty("No tasks yet.")
+-    for t in state["tasks"]:
+-        kind = {"active": "ok", "cancelled": "muted", "completed": "info"}.get(t["status"], "muted")
+-        extra = f" · P{t['priority']}" if t["priority"] else ""
+-        extra += " · backup" if t["role"] == "backup" else ""
+-        c.html_block(
+-            f'<div class="aeris-row"><span><span class="aeris-mono">{c.esc(t["task_id"])}</span> '
+-            f"{c.esc(t['action'])} {c.esc(nm.get(t['target'], '-'))}{c.esc(extra)}</span>{c.chip(t['status'], kind)}</div>"
+-        )
+-
+-    c.panel_header("UAV resources")
+-    if not state["resources"]:
+-        c.empty("No UAVs declared. Say e.g. “Use UAV-1 to survey Zone A.”")
+-    for r in state["resources"]:
+-        assigned = ", ".join(r["assigned_task_ids"]) or "unassigned"
+-        c.html_block(
+-            f'<div class="aeris-row"><span>{c.esc(r["name"])} <span class="aeris-muted">({c.esc(r["kind"])})</span></span>'
+-            f'<span class="aeris-mono">{c.esc(assigned)}</span></div>'
+-        )
+-
+-    c.panel_header("Zones & places")
+-    if not state["spatial_entities"]:
+-        c.empty("No places declared.")
+-    for e in state["spatial_entities"]:
+-        c.html_block(
+-            f'<div class="aeris-row"><span>{c.esc(e["name"])}</span><span class="aeris-muted">{c.esc(e["kind"])} · '
+-            f'<span class="aeris-mono">{c.esc(e["entity_id"])}</span></span></div>'
+-        )
+-
+-    c.panel_header("Constraints")
+-    if not state["constraints"]:
+-        c.empty("No constraints.")
+-    for k in state["constraints"]:
+-        kind = {"active": "err", "overridden": "warn", "cancelled": "muted"}.get(
+-            k["status"], "muted"
+-        )
+-        c.html_block(
+-            f'<div class="aeris-row"><span><span class="aeris-mono">{c.esc(k["constraint_id"])}</span> '
+-            f"{c.esc(k['kind'])} {c.esc(nm.get(k['target'], '-'))}</span>{c.chip(k['status'], kind)}</div>"
+-        )
+-
+-    objs: dict[str, dict[str, Any]] = {}
+-    for key, idf in (
+-        ("tasks", "task_id"),
+-        ("resources", "resource_id"),
+-        ("spatial_entities", "entity_id"),
+-        ("constraints", "constraint_id"),
+-    ):
+-        for o in state[key]:
+-            objs[o[idf]] = o
+-    if objs:
+-        c.panel_header("Inspect object")
+-        pick = st.selectbox(
+-            "Object",
+-            list(objs),
+-            label_visibility="collapsed",
+-            key="inspect_obj",
+-            format_func=lambda i: vm.label(i, nm),
+-        )
+-        c.rows([(k, v) for k, v in objs[pick].items() if v not in (None, [], {})], mono_values=True)
+-
+-
+-# --- CENTRE ---------------------------------------------------------------------------------
+-
+-
+-def _conversation(api: Api, sid: str, ctx: dict[str, Any], history: list[dict[str, Any]]) -> None:
+-    c.panel_header("Operator conversation")
+-    flash = st.session_state.pop("flash", None)
+-    if flash and flash[0] == "err":
+-        st.error(flash[1])
+-    with st.container(height=470, border=False):
+-        if not history:
+-            c.empty("No instructions yet. Type a command below or try an example.")
+-        for r in history:
+-            src = " · voice" if r["input_source"] == "voice" else ""
+-            c.html_block(
+-                f'<div class="aeris-msg op"><div class="aeris-meta">Operator · turn {r["turn_id"]}{c.esc(src)}</div>{c.esc(r["utterance"])}</div>'
+-            )
+-            kind = vm.STATUS_KIND.get(r["status"], "muted")
+-            c.html_block(
+-                f'<div class="aeris-msg sys"><div class="aeris-meta">AERIS · {c.esc(r["interpreter"])} · {r["latency_ms"]:.0f} ms</div>'
+-                f"{c.chip(vm.STATUS_LABEL.get(r['status'], r['status']), kind)} {c.esc(r['message'])}</div>"
+-            )
+-    if ctx.get("pending_question"):
+-        c.html_block(
+-            f'<div class="aeris-banner"><div class="aeris-meta">Awaiting your answer</div>{c.esc(ctx["pending_question"])}</div>'
+-        )
+-
+-    with st.form("composer", clear_on_submit=True):
+-        text = st.text_input(
+-            "Operator instruction",
+-            placeholder="Type an instruction, e.g. “Survey Zone A.”",
+-            label_visibility="collapsed",
+-        )
+-        sent = st.form_submit_button("Send", type="primary")
+-    if sent:
+-        if text.strip():
+-            if submit(api, sid, text):
+-                st.rerun()
+-            st.rerun()
+-        else:
+-            st.warning("Enter an instruction first.")
+-
+-    with st.expander("Examples (click to send through the real pipeline)"):
+-        cols = st.columns(2)
+-        for i, ex in enumerate(EXAMPLES):
+-            if cols[i % 2].button(ex, key=f"ex_{i}", width="stretch"):
+-                submit(api, sid, ex)
+-                st.rerun()
+-
+-    _voice(api, sid)
+-
+-
+-def _voice(api: Api, sid: str) -> None:
+-    with st.expander(
+-        "Voice input (optional · local Whisper · transcript is editable before sending)"
+-    ):
+-        gen = st.session_state.get("audio_gen", 0)
+-        audio = st.audio_input("Record an instruction", key=f"audio_{gen}")
+-        if audio is not None:
+-            data = audio.getvalue()
+-            digest = hashlib.sha256(data).hexdigest()
+-            if st.session_state.get("audio_hash") != digest:
+-                st.session_state["audio_hash"] = digest
+-                st.session_state.pop("voice_error", None)
+-                try:
+-                    from missionstate.ui.aeris.speech_cache import transcribe
+-
+-                    with st.spinner("Transcribing locally…"):
+-                        text = transcribe(data)
+-                    st.session_state["transcript"] = text
+-                    st.session_state["transcript_raw"] = text
+-                except Exception as err:  # speech is optional: show, never crash the workspace
+-                    st.session_state["voice_error"] = f"{type(err).__name__}: {err}"
+-        if st.session_state.get("voice_error"):
+-            st.error(f"Voice transcription unavailable. {st.session_state['voice_error']}")
+-        if "transcript" in st.session_state:
+-            st.text_area("Transcription (editable)", key="transcript", height=80)
+-            a, b = st.columns(2)
+-            if a.button(
+-                "Submit transcription", key="voice_submit", type="primary", width="stretch"
+-            ):
+-                edited = st.session_state.get("transcript", "").strip()
+-                if edited:
+-                    raw = st.session_state.get("transcript_raw")
+-                    submit(api, sid, edited, "voice", raw)
+-                    for k in ("transcript", "transcript_raw", "audio_hash"):
+-                        st.session_state.pop(k, None)
+-                    st.session_state["audio_gen"] = gen + 1
+-                    st.rerun()
+-                st.warning("The transcription is empty.")
+-            if b.button("Discard", key="voice_discard", width="stretch"):
+-                for k in ("transcript", "transcript_raw", "audio_hash"):
+-                    st.session_state.pop(k, None)
+-                st.session_state["audio_gen"] = gen + 1
+-                st.rerun()
+-        st.caption(
+-            "Voice only fills the text box above. It is submitted through the same pipeline as typed text, with source = voice."
+-        )
+-
+-
+-# --- RIGHT ----------------------------------------------------------------------------------
+-
+-
+-def _inspector(history: list[dict[str, Any]], state: dict[str, Any]) -> None:
+-    c.panel_header("Interpretation inspector")
+-    if not history:
+-        c.empty("Send an instruction to inspect its interpretation, validation and transition.")
+-        return
+-    ids = [r["turn_id"] for r in history][::-1]
+-    sel = st.session_state.get("sel_turn")
+-    idx = ids.index(sel) if sel in ids else 0
+-    pick = st.selectbox(
+-        "Turn",
+-        ids,
+-        index=idx,
+-        format_func=lambda i: f"Turn {i}",
+-        label_visibility="collapsed",
+-        key="inspector_turn",
+-    )
+-    st.session_state["sel_turn"] = pick
+-    rec = next(r for r in history if r["turn_id"] == pick)
+-    nm = vm.names(state)
+-    render_turn_detail(rec, nm)
+-
+-
+-def render_turn_detail(rec: dict[str, Any], nm: dict[str, str]) -> None:
+-    kind = vm.STATUS_KIND.get(rec["status"], "muted")
+-    c.html_block(
+-        f'{c.chip(vm.STATUS_LABEL.get(rec["status"], rec["status"]), kind)} <span class="aeris-muted">“{c.esc(rec["utterance"])}”</span>'
+-    )
+-    interp = rec.get("interpretation")
+-    c.panel_header("1 · Interpretation")
+-    if interp is None:
+-        c.note(f"No interpretation was produced. {rec.get('error') or ''}", warn=True)
+-    else:
+-        c.rows(
+-            [
+-                ("Detected operation", interp["operation"]),
+-                ("Intent", interp["intent"]),
+-                ("Confidence", interp["confidence"]),
+-                ("Interpreter", rec["interpreter"]),
+-            ]
+-        )
+-        for i, item in enumerate(interp["items"], 1):
+-            st.markdown(f'<div class="aeris-meta">Extracted item {i}</div>', unsafe_allow_html=True)
+-            c.rows(vm.item_fields(item))
+-        if rec.get("error"):
+-            c.note(rec["error"], warn=True)
+-    c.panel_header("2 · Resolution")
+-    raw_refs = [it["reference"] for it in (interp or {}).get("items", []) if it.get("reference")]
+-    c.rows(
+-        [
+-            ("Raw references in the instruction", ", ".join(raw_refs) or "none"),
+-            ("Resolved objects", ", ".join(vm.label(i, nm) for i in rec["resolved_ids"]) or "none"),
+-        ]
+-    )
+-    c.note("The API reports resolved ids per turn, not a per-expression binding table.")
+-    if rec.get("clarification"):
+-        c.note(f"Clarification asked: {rec['clarification']}", warn=True)
+-    c.panel_header("3 · Validation")
+-    c.html_block(
+-        f'<div class="aeris-row"><span class="aeris-k">Validation outcome</span>'
+-        f"{c.chip(rec['validation'] or 'not reached', vm.VALIDATION_KIND.get(rec['validation'] or '', 'muted'))}</div>"
+-    )
+-    if not rec["conflicts"]:
+-        c.empty("No conflicts reported.")
+-    for cf in rec["conflicts"]:
+-        c.html_block(
+-            f'<div class="aeris-warn"><b>{c.esc(cf["type"])}</b> · {c.esc(", ".join(cf["subject_ids"]))}<br>{c.esc(cf["detail"])}</div>'
+-        )
+-    c.panel_header("4 · Transition")
+-    c.html_block(
+-        f'<div class="aeris-row"><span class="aeris-k">Transition outcome</span>'
+-        f"{c.chip(rec['transition'], vm.TRANSITION_KIND.get(rec['transition'], 'muted'))}</div>"
+-    )
+-    c.rows(
+-        [
+-            ("State version", f"v{rec['version_before']} → v{rec['version_after']}"),
+-            ("Operator response", rec["message"]),
+-        ]
+-    )
+-    lines = vm.diff_lines(rec.get("diff"))
+-    c.panel_header("State diff")
+-    if lines:
+-        st.code("\n".join(lines), language="diff")
+-    else:
+-        c.empty("No state change.")
+diff --git a/nlp/src/missionstate/ui/aeris/pages/history.py b/nlp/src/missionstate/ui/aeris/pages/history.py
+index b4304ee..7843049 100644
+--- a/nlp/src/missionstate/ui/aeris/pages/history.py
++++ b/nlp/src/missionstate/ui/aeris/pages/history.py
+@@ -1,4 +1,4 @@
+-"""Mission History: the persisted conversation and update log of this session."""
++"""Mission History: every instruction, its outcome and the versions it moved between."""
+ 
+ import json
+ from typing import Any
+@@ -6,39 +6,56 @@ from typing import Any
+ import streamlit as st
+ 
+ from missionstate.ui.aeris import components as c
++from missionstate.ui.aeris import theme
+ from missionstate.ui.aeris import view_models as vm
+-from missionstate.ui.aeris.pages.command import render_turn_detail
++from missionstate.ui.aeris.client import Api
++from missionstate.ui.aeris.pages.decision_trace import state_after
+ 
++FILTERS = ["All", "Committed", "Not committed"]
+ 
+-def render(state: dict[str, Any], history: list[dict[str, Any]]) -> None:
++
++def render(api: Api, sid: str, state: dict[str, Any], history: list[dict[str, Any]]) -> None:
+     if not history:
+         c.empty("No history yet.")
+         return
+-    c.note("Loaded from the backend's SQLite store, so it survives application restarts.")
+-    c.table(vm.history_rows(history, state))
+-    st.download_button(
+-        "Download history (JSON)",
+-        data=json.dumps(history, indent=2),
+-        file_name="aeris_history.json",
+-        mime="application/json",
+-    )
+-    c.panel_header("Turn detail")
+-    pick = st.selectbox(
+-        "Turn",
+-        [r["turn_id"] for r in history][::-1],
+-        format_func=lambda i: f"Turn {i}",
+-        key="history_turn",
+-    )
+-    rec = next(r for r in history if r["turn_id"] == pick)
+-    c.rows(
++    committed = sum(r["transition"] == "COMMITTED" for r in history)
++    c.stats(
+         [
+-            ("Turn", rec["turn_id"]),
+-            ("Recorded (UTC)", rec["timestamp"]),
+-            ("Input source", rec["input_source"]),
+-            ("Raw transcript", rec["raw_transcript"] or "-"),
+-            ("Latency", f"{rec['latency_ms']} ms"),
++            ("Instructions", len(history)),
++            ("Committed", committed),
++            ("State unchanged", len(history) - committed),
+         ]
+     )
+-    render_turn_detail(rec, vm.names(state))
+-    with st.expander("Raw TurnRecord JSON"):
+-        st.json(rec, expanded=False)
++    c.note("Loaded from the backend's SQLite store, so it survives application restarts.")
++    pick = st.radio("Show", FILTERS, horizontal=True, key="history_filter")
++    shown = [
++        r for r in history
++        if pick == "All" or (r["transition"] == "COMMITTED") == (pick == "Committed")
++    ]  # fmt: skip
++    cache: dict[int, dict[str, Any]] = {}
++    for r in shown[::-1]:
++        v = r["version_after"]
++        if v not in cache:
++            cache[v] = state_after(api, sid, r, state)
++        summary = vm.outcome_summary(r, cache[v])
++        versions = (
++            f"v{r['version_before']} → v{r['version_after']}"
++            if r["transition"] == "COMMITTED"
++            else f"stayed v{r['version_before']}"
++        )
++        lines = summary["changes"] or summary["why"]
++        c.html_block(
++            f'<div class="aeris-card aeris-outcome" style="border-left-color:{theme.KIND_COLOR[summary["kind"]]}">'
++            f'<div class="aeris-row"><span>{c.chip(summary["label"], summary["kind"])} <b>Turn {r["turn_id"]}</b> '
++            f"“{c.esc(r['utterance'])}”</span><span class='aeris-v aeris-mono'>{c.esc(versions)}</span></div>"
++            f"{c.bullet_list(lines)}</div>"
++        )
++    with st.expander("Table view and export"):
++        c.table(vm.history_rows(shown, state))
++        st.download_button(
++            "Download history (JSON)",
++            data=json.dumps(history, indent=2),
++            file_name="aeris_history.json",
++            mime="application/json",
++        )
++
+diff --git a/nlp/src/missionstate/ui/aeris/pages/mission_state.py b/nlp/src/missionstate/ui/aeris/pages/mission_state.py
+index 62fb9be..52b0f3d 100644
+--- a/nlp/src/missionstate/ui/aeris/pages/mission_state.py
++++ b/nlp/src/missionstate/ui/aeris/pages/mission_state.py
+@@ -1,5 +1,6 @@
+-"""Mission State: structured tables for tasks, resources and constraints, plus a raw JSON inspector."""
++"""Mission State: the structured state, readable without JSON; raw JSON stays available."""
+ 
++import json
+ from typing import Any
+ 
+ import streamlit as st
+@@ -10,54 +11,76 @@ from missionstate.ui.aeris.client import Api, ApiError
+ 
+ 
+ def render(api: Api, sid: str, state: dict[str, Any]) -> None:
+-    versions = list(range(state["state_version"] + 1))
+-    ver = (
+-        st.select_slider(
++    current = state["state_version"]
++    ver = current
++    if current > 0:
++        ver = st.select_slider(
+             "State version",
+-            options=versions,
+-            value=state["state_version"],
++            options=list(range(current + 1)),
++            value=current,
+             key="state_version_pick",
+         )
+-        if len(versions) > 1
+-        else state["state_version"]
+-    )
+     shown = state
+-    if ver != state["state_version"]:
++    if ver != current:
+         try:
+             shown = api.state(sid, ver)
+         except ApiError as err:
+             st.error(f"Could not load version {ver}: {err.detail}")
+             return
+-        c.note(
+-            f"Showing historical version v{ver}; the current mission state is v{state['state_version']}.",
+-            warn=True,
+-        )
+-    t_tasks, t_res, t_con, t_more, t_json = st.tabs(
+-        ["Tasks", "Resources", "Constraints", "Places · relations · timing", "Advanced JSON"]
+-    )
+-    with t_tasks:
+-        c.table(vm.task_rows(shown))
+-    with t_res:
+-        c.table(vm.resource_rows(shown))
+-        c.note(
+-            "Resources are operator-stated UAV/sensor declarations and assignments. There is no allocation, battery or position data."
+-        )
+-    with t_con:
+-        c.table(vm.constraint_rows(shown))
+-    with t_more:
+-        c.panel_header("Places")
+-        c.table(vm.entity_rows(shown))
+-        c.panel_header("Spatial relations")
+-        c.table(shown["spatial_relations"])
+-        c.panel_header("Dependencies")
+-        c.table(shown["dependencies"])
+-        c.panel_header("Temporal constraints")
+-        c.table(shown["temporal_constraints"])
+-    with t_json:
++        c.note(f"Showing historical version v{ver}. The current mission is v{current}.", warn=True)
++
++    nm = vm.names(shown)
++    c.heading(f"Tasks (version v{shown['state_version']})")
++    active = vm.task_board(shown)
++    if not active:
++        c.empty("No active tasks.")
++    c.task_cards(active)
++    inactive = [r for r in vm.task_rows(shown) if r["status"] != "active"]
++    if inactive:
++        c.heading("Cancelled or completed tasks", "Kept for audit; they are never reactivated.")
++        c.table(inactive)
++
++    c.heading("UAVs and resources", "Declared by the operator. There is no allocation, battery or position data.")
++    c.table(vm.resource_rows(shown))
++    c.heading("Restrictions", "Overridden restrictions stay listed so that overrides remain visible.")
++    c.table(vm.constraint_rows(shown))
++    c.heading("Places", "Symbolic names only. There are no coordinates, so no map is drawn.")
++    c.table(vm.entity_rows(shown))
++
++    if shown["temporal_constraints"]:
++        c.heading("Time windows")
++        c.table(
++            [
++                {"id": w["temporal_id"], "applies to": vm.label(w["subject_id"], nm),
++                 "window": vm.window_phrase(w)}
++                for w in shown["temporal_constraints"]
++            ]
++        )  # fmt: skip
++    if shown["dependencies"]:
++        c.heading("Task ordering")
++        c.table(
++            [
++                {"id": d["dependency_id"], "first": vm.label(d["predecessor_task_id"], nm),
++                 "then": vm.label(d["successor_task_id"], nm)}
++                for d in shown["dependencies"]
++            ]
++        )  # fmt: skip
++    if shown["spatial_relations"]:
++        c.heading("Spatial relations")
++        c.table(
++            [
++                {"subject": nm.get(r["subject_id"], r["subject_id"]),
++                 "relation": vm.words(r["relation"]),
++                 "object": nm.get(r["object_id"], r["object_id"])}
++                for r in shown["spatial_relations"]
++            ]
++        )  # fmt: skip
++
++    with st.expander("Advanced: raw mission-state/v1 JSON"):
+         st.json(shown, expanded=False)
+         st.download_button(
+             "Download this state (JSON)",
+-            data=__import__("json").dumps(shown, indent=2),
++            data=json.dumps(shown, indent=2),
+             file_name=f"{shown['mission_id']}_v{shown['state_version']}.json",
+             mime="application/json",
+         )
+diff --git a/nlp/src/missionstate/ui/aeris/pages/overview.py b/nlp/src/missionstate/ui/aeris/pages/overview.py
+deleted file mode 100644
+index 760079a..0000000
+--- a/nlp/src/missionstate/ui/aeris/pages/overview.py
++++ /dev/null
+@@ -1,64 +0,0 @@
+-"""Mission Overview: real counts and recent events. No geometry exists, so no map is drawn."""
+-
+-from typing import Any
+-
+-import streamlit as st
+-
+-from missionstate.ui.aeris import components as c
+-from missionstate.ui.aeris import view_models as vm
+-
+-
+-def render(ctx: dict[str, Any], state: dict[str, Any], history: list[dict[str, Any]]) -> None:
+-    tasks = state["tasks"]
+-    cons = state["constraints"]
+-    cols = st.columns(5)
+-    cols[0].metric("Mission version", f"v{state['state_version']}")
+-    cols[1].metric(
+-        "Active tasks",
+-        sum(t["status"] == "active" for t in tasks),
+-        help=f"{len(tasks)} total including cancelled/completed",
+-    )
+-    cols[2].metric("Declared UAVs / resources", len(state["resources"]))
+-    cols[3].metric(
+-        "Active restrictions",
+-        sum(k["status"] == "active" for k in cons),
+-        help=f"{len(cons)} total (incl. overridden/cancelled)",
+-    )
+-    cols[4].metric("Pending clarification", "Yes" if ctx.get("pending_question") else "No")
+-    if ctx.get("pending_question"):
+-        c.html_block(
+-            f'<div class="aeris-banner"><div class="aeris-meta">Awaiting operator answer</div>{c.esc(ctx["pending_question"])}</div>'
+-        )
+-
+-    a, b = st.columns([1.2, 1])
+-    with a:
+-        c.panel_header("Recent events")
+-        if not history:
+-            c.empty("No events yet.")
+-        for r in history[-10:][::-1]:
+-            kind = vm.STATUS_KIND.get(r["status"], "muted")
+-            c.html_block(
+-                f'<div class="aeris-row"><span><span class="aeris-mono">#{r["turn_id"]}</span> {c.esc(r["utterance"])}</span>'
+-                f"{c.chip(vm.STATUS_LABEL.get(r['status'], r['status']), kind)}</div>"
+-            )
+-    with b:
+-        c.panel_header("Constraint summary")
+-        if not cons:
+-            c.empty("No constraints.")
+-        nm = vm.names(state)
+-        for k in cons:
+-            kind = {"active": "err", "overridden": "warn", "cancelled": "muted"}.get(
+-                k["status"], "muted"
+-            )
+-            c.html_block(
+-                f'<div class="aeris-row"><span>{c.esc(k["kind"])} {c.esc(nm.get(k["target"], "-"))}</span>{c.chip(k["status"], kind)}</div>'
+-            )
+-        c.panel_header("Decision counts (this session)")
+-        counts: dict[str, int] = {}
+-        for r in history:
+-            counts[r["status"]] = counts.get(r["status"], 0) + 1
+-        c.rows([(vm.STATUS_LABEL.get(k, k), v) for k, v in sorted(counts.items())])
+-        c.panel_header("Spatial overview")
+-        c.note(
+-            "Places are symbolic names only (Phase 1 has no coordinates), so no map or flight position is shown. No telemetry exists in this system."
+-        )
+diff --git a/nlp/src/missionstate/ui/aeris/pages/research.py b/nlp/src/missionstate/ui/aeris/pages/research.py
+index 1368292..f6211bb 100644
+--- a/nlp/src/missionstate/ui/aeris/pages/research.py
++++ b/nlp/src/missionstate/ui/aeris/pages/research.py
+@@ -1,4 +1,6 @@
+-"""Research & Evaluation: shows saved experiment outputs exactly as stored, with their provenance class."""
++"""Research Lab: saved experiment outputs with their provenance, and what is still not done."""
++
++from typing import Any
+ 
+ import streamlit as st
+ 
+@@ -16,65 +18,131 @@ def _dataset() -> dict:  # type: ignore[type-arg]
+     return rd.dataset_info()
+ 
+ 
++def _run_table(runs: list[dict[str, Any]]) -> None:
++    table = []
++    for r in runs:
++        h = rd.headline(r["metrics"])
++        table.append({
++            "run": r["run"], "class": r["class"], "system": r["label"], "scope": r["scope"],
++            "model": r["model"], "prompt": r["prompt"], "source revision": r["source"],
++            **{k: ("-" if v is None else str(v)) for k, v in h.items()},
++        })  # fmt: skip
++    c.table(table)
++
++
+ def render() -> None:
+     c.note(
+-        "Everything here is read from saved files under experiments/ and data/. Values are historical results of past runs, not fresh model output.",
++        "Everything here is read from saved files. These are historical results of past runs, "
++        "not fresh model output. They describe the code as it was when each run was made.",
++        warn=True,
++    )
++    c.note(
++        "Gold labels come from this project's own resolver, validator and engine. Agreement with "
++        "gold is internal consistency on a synthetic benchmark, not independent correctness.",
++        warn=True,
++    )
++    c.note(
++        "Every run except the POST-NEGATION-FIX class predates the negation fix and includes "
++        "the defect. The post-fix runs were made after the failing test cases had been read, so "
++        "they are not held-out results.",
+         warn=True,
+     )
+     runs = _runs()
+-    t_runs, t_data, t_limits = st.tabs(
+-        ["Experiment runs", "Dataset", "Limitations & validation status"]
++    t_head, t_runs, t_data, t_status = st.tabs(
++        ["Key results", "All experiment runs", "Benchmark", "Done vs not done"]
+     )
++    with t_head:
++        full = [r for r in runs if r["location"] == "runs_fullsplit" and r["complete"]]
++        c.heading("Full test split: P-LLM (with context) vs B2 (no context)", "As run.")
++        c.table(rd.comparison_rows(full))
++        paired = rd.paired_safety()
++        if paired:
++            c.heading(
++                "Unsafe commits on the same turns",
++                "Unsafe = committed although gold says the state must not change. Both rows are "
++                "post-hoc analyses; the corrected row never replaces the as-run row.",
++            )
++            c.table(paired)
++            c.note(
++                "The evaluation runner always used the default validator policy, although some "
++                "dialogues record a strict policy. The 'policy-corrected' row replays the saved "
++                "model outputs with the recorded policy."
++            )
++        b1 = [r for r in runs if r["location"] == "runs_b1" and r["complete"]]
++        if b1:
++            c.heading(
++                "B1 whole-state baseline (283-turn subset)",
++                "A weak baseline: its exact-state score is below the score of copying the input state "
++                "unchanged (60/283), so beating it is not strong evidence for AERIS.",
++            )
++            c.table(
++                [
++                    {"run": r["run"], "turns": r["turns"],
++                     "state exact": r["metrics"].get("mission_state_exact_match"),
++                     "contract-valid states": r["metrics"].get("contract_valid_states")}
++                    for r in b1
++                ]
++            )  # fmt: skip
+     with t_runs:
+         if not runs:
+             c.empty("No experiment folders found.")
+         classes = sorted({r["class"] for r in runs})
+         pick = st.multiselect("Provenance class", classes, default=classes)
+         shown = [r for r in runs if r["class"] in pick]
+-        table = []
+-        for r in shown:
+-            h = rd.headline(r["metrics"])
+-            table.append({
+-                "run": r["run"], "class": r["class"], "system": r["label"], "scope": r["scope"],
+-                "model": r["model"], "prompt": r["prompt"], "source revision": r["source"],
+-                **{k: ("-" if v is None else v) for k, v in h.items()},
+-            })  # fmt: skip
+-        c.table(table)
++        _run_table(shown)
+         c.note(
+-            "Scopes differ and must not be compared directly: LLM runs cover a 283-turn subset; rule runs and the validator ablation also exist on the full 1,569-turn test split."
++            "Scopes differ and must not be compared directly: some runs cover a 283-turn subset, "
++            "others the full 1,569-turn test split."
+         )
+         pending = [r for r in runs if not r["complete"]]
+         if pending:
+             c.note(
+-                f"{len(pending)} run folder(s) have no outputs yet (still running, aborted or empty). They are listed as incomplete and no values are shown.",
++                f"{len(pending)} run folder(s) have no metrics (aborted or incomplete). They are "
++                "listed as incomplete and no values are shown.",
+                 warn=True,
+             )
+         with st.expander("Raw metrics of one run"):
+             done = [r for r in shown if r["complete"]]
+             if done:
+-                sel = st.selectbox("Run", [r["run"] for r in done])
+-                st.json(next(r for r in done if r["run"] == sel)["metrics"], expanded=False)
++                sel = st.selectbox(
++                    "Run", [f"{r['location']}/{r['run']}" for r in done], key="raw_run"
++                )
++                st.json(
++                    next(r for r in done if f"{r['location']}/{r['run']}" == sel)["metrics"],
++                    expanded=False,
++                )
+     with t_data:
+         info = _dataset()
+         if not info["available"]:
+             c.empty("Dataset manifest not found.")
+         else:
+-            c.rows([("Dataset version", info["version"]), ("Generator", info["generator"]), ("Master seed", info["seed"]),
+-                    ("Dialogues / turns", f'{info["dialogues"]} / {info["turns"]}'), ("Split (dialogues)", info["splits"])])  # fmt: skip
+-            c.panel_header("SHA-256 of frozen files (final_v1)")
++            c.rows([("Dataset version", info["version"]), ("Kind", "synthetic, template-generated"),
++                    ("Generator", info["generator"]), ("Master seed", info["seed"]),
++                    ("Dialogues / turns", f'{info["dialogues"]} / {info["turns"]}'),
++                    ("Split (dialogues)", info["splits"])])  # fmt: skip
++            c.heading("SHA-256 of frozen files (final_v1)")
+             c.rows(list(info["hashes"].items()), mono_values=True)
+-            c.panel_header("Hard subsets (turn counts)")
++            c.heading("Hard subsets (turn counts)")
+             c.rows(list((info["hard_sets"] or {}).items()))
+-    with t_limits:
+-        c.note(
+-            "Gold labels are produced by this project's own resolver, validator and engine: agreement with gold is internal consistency, not independent correctness.",
+-            warn=True,
++    with t_status:
++        c.heading("Completed and verifiable")
++        c.rows(
++            [
++                ("Synthetic benchmark", "generated, frozen, replay-checked"),
++                ("P-LLM and B2 full test split", "run; metrics recompute from saved predictions"),
++                ("B1 whole-state baseline", "run on the 283-turn subset only"),
++            ]
+         )
+-        c.note(
+-            "Human validation: PENDING (protocol and annotation package exist; no annotations have been collected).",
+-            warn=True,
++        c.heading("Not done")
++        c.rows(
++            [
++                ("Human audit of benchmark labels", "PENDING: no annotations collected"),
++                ("150-turn human-authored challenge set", "PLANNED: not collected"),
++                ("Full evaluation of the negation fix with the language model", "NOT RUN"),
++                ("Validator-policy defect in the evaluation runner", "documented, not fixed"),
++            ]
+         )
+-        c.note("Independent challenge set: PENDING (not created).", warn=True)
+         c.note(
+-            "The validator ablation is a harness sanity check only: removing a validator can only add commits, and the gold conflict labels come from the same validator."
++            "The validator ablation is a harness sanity check only: removing a validator can only "
++            "add commits, and the gold conflict labels come from the same validator."
+         )
+diff --git a/nlp/src/missionstate/ui/aeris/pages/validation.py b/nlp/src/missionstate/ui/aeris/pages/validation.py
+deleted file mode 100644
+index 1b8a375..0000000
+--- a/nlp/src/missionstate/ui/aeris/pages/validation.py
++++ /dev/null
+@@ -1,54 +0,0 @@
+-"""Validation Center: the five backend stages of a turn, with filters over the real history."""
+-
+-from typing import Any
+-
+-import streamlit as st
+-
+-from missionstate.ui.aeris import components as c
+-from missionstate.ui.aeris import view_models as vm
+-
+-
+-def render(state: dict[str, Any], history: list[dict[str, Any]]) -> None:
+-    if not history:
+-        c.empty("No turns yet. Submit an instruction in the Command Workspace.")
+-        return
+-    statuses = sorted({r["status"] for r in history})
+-    vals = sorted({r["validation"] or "not reached" for r in history})
+-    ctypes = sorted({cf["type"] for r in history for cf in r["conflicts"]})
+-    f1, f2, f3 = st.columns(3)
+-    pick_status = f1.multiselect("Operator-facing status", statuses, default=statuses)
+-    pick_val = f2.multiselect("Validation outcome", vals, default=vals)
+-    pick_conf = f3.multiselect("Conflict type (any of)", ctypes, default=[])
+-    rows = [
+-        r for r in history
+-        if r["status"] in pick_status and (r["validation"] or "not reached") in pick_val
+-        and (not pick_conf or any(cf["type"] in pick_conf for cf in r["conflicts"]))
+-    ]  # fmt: skip
+-    c.note(
+-        "Validation outcome (is the request valid?) and transition outcome (what happened to the state?) are separate decisions and are shown separately."
+-    )
+-    if not rows:
+-        c.empty("No turns match the filters.")
+-        return
+-    ids = [r["turn_id"] for r in rows][::-1]
+-    pick = st.selectbox("Turn", ids, format_func=lambda i: f"Turn {i}", key="validation_turn")
+-    rec = next(r for r in rows if r["turn_id"] == pick)
+-    c.html_block(f'<div class="aeris-muted">“{c.esc(rec["utterance"])}”</div>')
+-    stages = vm.pipeline_stages(rec)
+-    cols = st.columns(len(stages))
+-    for col, i in zip(cols, range(len(stages)), strict=True):
+-        s = stages[i]
+-        with col:
+-            c.html_block(
+-                f'<div class="aeris-stage"><div class="t">{i + 1} · {c.esc(s["name"])}</div>'
+-                f'<div style="margin:6px 0">{c.chip(s["headline"], s["kind"])}</div>'
+-                f'<div class="aeris-muted" style="font-size:.8rem">{c.esc(s["detail"])}</div></div>'
+-            )
+-    if rec["conflicts"]:
+-        c.panel_header("Conflict analysis")
+-        for cf in rec["conflicts"]:
+-            c.html_block(
+-                f'<div class="aeris-warn"><b>{c.esc(cf["type"])}</b> · subjects: {c.esc(", ".join(cf["subject_ids"]) or "-")}<br>{c.esc(cf["detail"])}</div>'
+-            )
+-    c.panel_header(f"Turns matching the filters ({len(rows)} of {len(history)})")
+-    c.table(vm.history_rows(rows, state))
+diff --git a/nlp/src/missionstate/ui/aeris/research_data.py b/nlp/src/missionstate/ui/aeris/research_data.py
+index fddf34c..b343b93 100644
+--- a/nlp/src/missionstate/ui/aeris/research_data.py
++++ b/nlp/src/missionstate/ui/aeris/research_data.py
+@@ -14,6 +14,11 @@ LOCATIONS = {
+     "runs": "HISTORICAL (pre-fix code, no recorded source revision)",
+     "runs_postfix": "POST-FIX rule run (no recorded source revision)",
+     "runs_final": "FINAL (source revision recorded by the run)",
++    "runs_fullsplit": "FINAL full test split (source revision recorded by the run)",
++    "runs_b1": "B1 BASELINE (283-turn subset)",
++    "runs_b1_feasibility": "B1 FEASIBILITY PROBE (dev split, not a result)",
++    "runs_b1probe": "B1 PROBE (not a result)",
++    "runs_negationfix": "POST-NEGATION-FIX run (new evaluation, not part of the paper's results)",
+     "superseded": "SUPERSEDED (kept for transparency; not used)",
+ }
+ 
+@@ -63,8 +68,8 @@ def load_runs(base: Path | None = None) -> list[dict[str, Any]]:
+         if not d.is_dir():
+             continue
+         for run in sorted(d.iterdir()):
+-            if not run.is_dir():
+-                continue
++            if not run.is_dir() or (run / "summary.json").exists():
++                continue  # a post-hoc replay summary is not an evaluation run
+             cfg = _read(run / "config.json")
+             met = _read(run / "metrics.json")
+             llm = (cfg or {}).get("llm") or {}
+@@ -106,6 +111,47 @@ def headline(m: dict[str, Any] | None) -> dict[str, Any]:
+     }  # fmt: skip
+ 
+ 
++COMPARISON_METRICS = (
++    ("Mission state exact match (higher is better)", "mission_state_exact_match"),
++    ("Reference resolution accuracy (higher is better)", "reference_resolution_accuracy"),
++    ("Validation outcome accuracy (higher is better)", "validation_outcome_accuracy"),
++    ("Unsafe commit rate (lower is better)", "unsafe_commit_rate"),
++    ("Wrong commit rate (lower is better)", "wrong_commit_rate"),
++    ("False rejection rate (lower is better)", "false_rejection_rate"),
++    ("Conflict detection macro F1 (higher is better)", "conflict_detection_macro_f1"),
++)
++
++
++def comparison_rows(runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
++    """One row per metric, one column per run, with the stored values unchanged."""
++    out = []
++    for title, prefix in COMPARISON_METRICS:
++        row: dict[str, Any] = {"metric": title}
++        for r in sorted(runs, key=lambda x: str(x["label"]), reverse=True):
++            value = next(
++                (v for k, v in (r["metrics"] or {}).items() if k.startswith(prefix)), "-"
++            )
++            row[r["label"]] = str(value)
++        out.append(row)
++    return out
++
++
++def paired_safety(base: Path | None = None) -> list[dict[str, Any]]:
++    """Stored paired unsafe-commit analysis, as-run and post-hoc policy-corrected, kept apart."""
++    data = _read((base or root()) / "analysis" / "out" / "paired_safety.json")
++    out: list[dict[str, Any]] = []
++    for key, label in (("as_run", "as run"), ("policy_corrected", "policy-corrected (post-hoc)")):
++        s = ((data or {}).get(key) or {}).get("safety")
++        if s:
++            out.append(
++                {"analysis": label,
++                 "P-LLM unsafe": f"{s['p_unsafe']} / {s['n_gold_not_applied']}",
++                 "B2 unsafe": f"{s['b2_unsafe']} / {s['n_gold_not_applied']}",
++                 "exact McNemar p": f"{s['mcnemar_exact_p']:.3g}"}
++            )  # fmt: skip
++    return out
++
++
+ def sha256(path: Path) -> str:
+     h = hashlib.sha256()
+     with path.open("rb") as fh:
+diff --git a/nlp/src/missionstate/ui/aeris/theme.py b/nlp/src/missionstate/ui/aeris/theme.py
+index 08d73f0..4842c72 100644
+--- a/nlp/src/missionstate/ui/aeris/theme.py
++++ b/nlp/src/missionstate/ui/aeris/theme.py
+@@ -1,86 +1,81 @@
+-"""AERIS design tokens and CSS: pure-black aerospace operations interface.
++"""AERIS design tokens and CSS: deep-navy aerospace research operations interface.
+ 
+ No gradients, glows, fake telemetry or decorative effects. Every dynamic string that reaches
+ ``unsafe_allow_html`` must go through ``components.esc``.
+ """
+ 
+-BG = "#000000"
+-SURFACE = "#111111"
+-ELEVATED = "#181818"
+-BORDER = "#292929"
+-TEXT = "#F5F5F5"
+-TEXT_2 = "#A1A1AA"
+-CYAN = "#22C5D8"
+-SUCCESS = "#35B58A"
+-WARNING = "#E9AE50"
+-ERROR = "#E16B72"
++BG = "#0B1220"
++SURFACE = "#131C2E"
++ELEVATED = "#1A2439"
++BORDER = "#26334A"
++TEXT = "#E6EDF6"
++TEXT_2 = "#97A6BC"
++CYAN = "#3FB8CC"
++SUCCESS = "#3FBF8F"
++WARNING = "#E5A94B"
++ERROR = "#E5707A"
++NEUTRAL = "#97A6BC"
+ 
++# Status semantics: ok = committed, warn = clarification/warning, err = rejected/invalid,
++# muted = no change / informational.
+ KIND_COLOR = {
+-    "ok": SUCCESS, "info": CYAN, "warn": WARNING, "err": ERROR, "muted": TEXT_2,
++    "ok": SUCCESS, "info": CYAN, "warn": WARNING, "err": ERROR, "muted": NEUTRAL,
+ }  # fmt: skip
+ 
+ CSS = f"""
+ <style>
+-:root {{ --bg:{BG}; --surface:{SURFACE}; --elev:{ELEVATED}; --border:{BORDER}; --text:{TEXT};
+-  --text2:{TEXT_2}; --cyan:{CYAN}; --ok:{SUCCESS}; --warn:{WARNING}; --err:{ERROR}; }}
+ html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {{
+-  background:{BG} !important; color:{TEXT}; }}
+-[data-testid="stSidebar"] {{ background:{SURFACE} !important; border-right:1px solid {BORDER}; }}
+-.block-container {{ padding-top:3.6rem; padding-bottom:2rem; max-width:1700px; }}
+-h1,h2,h3,h4,h5, p, label, span, div {{ color:{TEXT}; }}
+-small, .aeris-muted {{ color:{TEXT_2} !important; }}
+-hr {{ border-color:{BORDER}; }}
+-/* inputs */
+-.stTextInput input, .stTextArea textarea, .stSelectbox [data-baseweb="select"] > div,
+-.stMultiSelect [data-baseweb="select"] > div {{
+-  background:{SURFACE} !important; border:1px solid {BORDER} !important; color:{TEXT} !important;
+-  border-radius:6px; }}
+-.stTextInput input:focus, .stTextArea textarea:focus {{ border-color:{CYAN} !important; box-shadow:none !important; }}
+-/* multiselect tags: restrained */
+-span[data-baseweb="tag"] {{ background:{ELEVATED} !important; border:1px solid {BORDER}; color:{TEXT} !important; }}
+-span[data-baseweb="tag"] span {{ color:{TEXT} !important; }}
+-/* buttons */
++  background:{BG}; color:{TEXT}; }}
++.block-container {{ padding-top:3.4rem; padding-bottom:3rem; max-width:1180px; }}
++[data-testid="stSidebar"] {{ background:{SURFACE}; border-right:1px solid {BORDER}; }}
++[data-testid="stForm"], [data-testid="stExpander"] {{
++  background:{SURFACE}; border:1px solid {BORDER}; border-radius:10px; }}
++.stTextInput input, .stTextArea textarea {{ background:{BG} !important; font-size:1rem; }}
+ .stButton > button, .stDownloadButton > button, [data-testid="stFormSubmitButton"] > button {{
+-  background:{ELEVATED}; color:{TEXT}; border:1px solid {BORDER}; border-radius:6px; font-weight:500; }}
+-.stButton > button:hover, [data-testid="stFormSubmitButton"] > button:hover {{ border-color:{CYAN}; color:{CYAN}; }}
++  border:1px solid {BORDER}; border-radius:6px; font-weight:500; }}
+ [data-testid="stFormSubmitButton"] > button[kind="primaryFormSubmit"], .stButton > button[kind="primary"] {{
+-  background:{CYAN}; color:#000000; border-color:{CYAN}; }}
+-/* tabs & expanders */
+-.stTabs [data-baseweb="tab-list"] {{ gap:4px; border-bottom:1px solid {BORDER}; }}
+-.stTabs [data-baseweb="tab"] {{ background:transparent; color:{TEXT_2}; }}
+-.stTabs [aria-selected="true"] {{ color:{CYAN} !important; }}
+-[data-testid="stExpander"] {{ background:{SURFACE}; border:1px solid {BORDER}; border-radius:8px; }}
+-[data-testid="stForm"] {{ background:{SURFACE}; border:1px solid {BORDER}; border-radius:8px; }}
+-[data-testid="stMetric"] {{ background:{SURFACE}; border:1px solid {BORDER}; border-radius:8px; padding:10px 14px; }}
+-[data-testid="stMetricLabel"] p {{ color:{TEXT_2}; font-size:0.78rem; letter-spacing:.04em; text-transform:uppercase; }}
+-/* nav: horizontal radio rendered as a tab strip */
+-div[role="radiogroup"][aria-label="aeris-nav"] {{ gap:4px; flex-wrap:wrap; }}
++  background:{CYAN}; color:#06121A; border-color:{CYAN}; }}
++[data-testid="stFormSubmitButton"] > button[kind="primaryFormSubmit"] p,
++.stButton > button[kind="primary"] p {{ color:#06121A; }}
++/* navigation: horizontal radio rendered as a tab strip */
++div[role="radiogroup"][aria-label="aeris-nav"] {{ gap:4px; flex-wrap:wrap; border-bottom:1px solid {BORDER};
++  padding-bottom:8px; margin-bottom:6px; width:100%; }}
+ div[role="radiogroup"][aria-label="aeris-nav"] label[data-testid="stRadioOption"] {{
+-  background:transparent; border:1px solid transparent; padding:6px 14px; border-radius:6px; margin:0; }}
++  border:1px solid transparent; padding:6px 14px; border-radius:6px; margin:0; }}
+ div[role="radiogroup"][aria-label="aeris-nav"] label[data-testid="stRadioOption"][data-selected="true"] {{
+-  background:{ELEVATED}; border-color:{BORDER}; }}
++  background:{ELEVATED}; border-color:{CYAN}; }}
+ div[role="radiogroup"][aria-label="aeris-nav"] label[data-testid="stRadioOption"] > div > div:first-child {{ display:none; }}
+-div[role="radiogroup"][aria-label="aeris-nav"] label[data-testid="stRadioOption"][data-selected="true"] p {{ color:{CYAN}; }}
+ /* AERIS components */
+-.aeris-brand {{ font-weight:700; letter-spacing:.18em; font-size:1.05rem; color:{TEXT}; }}
++.aeris-brand {{ font-weight:700; letter-spacing:.16em; font-size:1.35rem; }}
+ .aeris-brand span {{ color:{CYAN}; }}
+-.aeris-sub {{ color:{TEXT_2}; font-size:.72rem; letter-spacing:.12em; text-transform:uppercase; }}
+-.aeris-panel-h {{ color:{TEXT_2}; font-size:.72rem; letter-spacing:.12em; text-transform:uppercase;
+-  border-bottom:1px solid {BORDER}; padding:0 0 6px 0; margin:18px 0 10px 0; }}
+-.aeris-row {{ display:flex; justify-content:space-between; gap:10px; padding:5px 0; border-bottom:1px solid {BORDER}; font-size:.86rem; }}
++.aeris-purpose {{ color:{TEXT}; font-size:.98rem; line-height:1.5; max-width:900px; margin:2px 0 2px 0; }}
++.aeris-scope {{ color:{TEXT_2}; font-size:.8rem; margin-bottom:8px; }}
++.aeris-h {{ font-size:1.05rem; font-weight:600; margin:22px 0 4px 0; }}
++.aeris-hint {{ color:{TEXT_2}; font-size:.85rem; margin:0 0 10px 0; }}
++.aeris-stats {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:12px 0 4px; }}
++.aeris-stat {{ background:{SURFACE}; border:1px solid {BORDER}; border-radius:10px; padding:10px 14px; }}
++.aeris-stat .k {{ color:{TEXT_2}; font-size:.7rem; letter-spacing:.08em; text-transform:uppercase; }}
++.aeris-stat .v {{ font-size:1.5rem; font-weight:600; font-variant-numeric:tabular-nums; }}
++.aeris-card {{ background:{SURFACE}; border:1px solid {BORDER}; border-radius:10px; padding:14px 16px; margin:8px 0; }}
++.aeris-card .title {{ font-weight:600; font-size:.98rem; }}
++.aeris-outcome {{ border-left:5px solid; }}
++.aeris-outcome .headline {{ font-size:1.2rem; font-weight:650; margin:6px 0 2px; }}
++.aeris-outcome .sect {{ color:{TEXT_2}; font-size:.7rem; letter-spacing:.08em; text-transform:uppercase; margin:12px 0 3px; }}
++.aeris-outcome ul {{ margin:0; padding-left:1.1rem; }}
++.aeris-outcome li {{ margin:2px 0; font-size:.92rem; }}
++.aeris-quote {{ color:{TEXT_2}; font-size:.9rem; }}
++.aeris-row {{ display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-bottom:1px solid {BORDER}; font-size:.88rem; }}
+ .aeris-row:last-child {{ border-bottom:0; }}
+-.aeris-k {{ color:{TEXT_2}; }} .aeris-v {{ color:{TEXT}; text-align:right; word-break:break-word; }}
++.aeris-k {{ color:{TEXT_2}; }} .aeris-v {{ text-align:right; word-break:break-word; }}
+ .aeris-mono {{ font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.82rem; }}
+-.aeris-chip {{ display:inline-block; padding:1px 8px; border-radius:999px; border:1px solid; font-size:.72rem;
+-  letter-spacing:.04em; white-space:nowrap; }}
+-.aeris-msg {{ border:1px solid {BORDER}; border-radius:8px; padding:9px 12px; margin:8px 0; background:{SURFACE}; }}
+-.aeris-msg.op {{ background:{ELEVATED}; margin-left:12%; }}
+-.aeris-msg.sys {{ margin-right:12%; }}
+-.aeris-meta {{ color:{TEXT_2}; font-size:.7rem; letter-spacing:.06em; text-transform:uppercase; margin-bottom:3px; }}
+-.aeris-banner {{ border:1px solid {WARNING}; border-radius:8px; padding:9px 12px; background:{SURFACE}; margin:6px 0; }}
+-.aeris-stage {{ border:1px solid {BORDER}; border-radius:8px; padding:10px; background:{SURFACE}; min-height:96px; }}
+-.aeris-stage .t {{ color:{TEXT_2}; font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; }}
+-.aeris-note {{ border-left:2px solid {CYAN}; padding:4px 10px; color:{TEXT_2}; font-size:.84rem; margin:6px 0; }}
+-.aeris-warn {{ border-left:2px solid {WARNING}; padding:4px 10px; color:{TEXT}; font-size:.84rem; margin:6px 0; background:{SURFACE}; }}
++.aeris-muted {{ color:{TEXT_2}; }}
++.aeris-chip {{ display:inline-block; padding:1px 9px; border-radius:999px; border:1px solid; font-size:.72rem;
++  font-weight:600; letter-spacing:.03em; white-space:nowrap; }}
++.aeris-step {{ display:flex; gap:14px; background:{SURFACE}; border:1px solid {BORDER}; border-radius:10px; padding:12px 16px; margin:8px 0; }}
++.aeris-step .n {{ color:{CYAN}; font-weight:700; font-size:1.1rem; min-width:1.2rem; }}
++.aeris-banner {{ border:1px solid {WARNING}; border-radius:10px; padding:10px 14px; background:{SURFACE}; margin:10px 0; }}
++.aeris-note {{ border-left:3px solid {CYAN}; padding:5px 12px; color:{TEXT_2}; font-size:.86rem; margin:8px 0; }}
++.aeris-warn {{ border-left:3px solid {WARNING}; padding:7px 12px; font-size:.88rem; margin:8px 0; background:{SURFACE}; }}
++@media (max-width:640px) {{ .aeris-row {{ flex-direction:column; gap:2px; }} .aeris-v {{ text-align:left; }} }}
+ </style>
+ """
+diff --git a/nlp/src/missionstate/ui/aeris/view_models.py b/nlp/src/missionstate/ui/aeris/view_models.py
+index 0c46c25..d6b6784 100644
+--- a/nlp/src/missionstate/ui/aeris/view_models.py
++++ b/nlp/src/missionstate/ui/aeris/view_models.py
+@@ -6,15 +6,41 @@ responses; nothing is inferred beyond what the record contains.
+ 
+ from typing import Any
+ 
++# ok = committed; warn = clarification; err = rejected/invalid; muted = no change.
+ STATUS_KIND = {
+-    "COMMITTED": "ok", "NO_CHANGE": "info", "NEEDS_CLARIFICATION": "warn",
+-    "REJECTED_CONFLICT": "err", "UNSUPPORTED": "warn", "NOT_UNDERSTOOD": "warn", "ERROR": "err",
++    "COMMITTED": "ok", "NO_CHANGE": "muted", "NEEDS_CLARIFICATION": "warn",
++    "REJECTED_CONFLICT": "err", "UNSUPPORTED": "err", "NOT_UNDERSTOOD": "err", "ERROR": "err",
+ }  # fmt: skip
+ STATUS_LABEL = {
+     "COMMITTED": "Committed", "NO_CHANGE": "No change", "NEEDS_CLARIFICATION": "Needs clarification",
+-    "REJECTED_CONFLICT": "Rejected (conflict)", "UNSUPPORTED": "Unsupported",
+-    "NOT_UNDERSTOOD": "Not understood", "ERROR": "Internal error",
++    "REJECTED_CONFLICT": "Rejected (conflict)", "UNSUPPORTED": "Rejected (unsupported)",
++    "NOT_UNDERSTOOD": "Rejected (not understood)", "ERROR": "Internal error",
+ }  # fmt: skip
++# Must not nudge an operator who said "don't ..." into sending the positive instruction.
++RESTATE = (
++    "Send one short instruction that states what you actually want. To forbid a place, say "
++    "“Do not enter” followed by its name. If you wanted nothing to change, you do not need to "
++    "send anything."
++)
++HEADLINE = {
++    "COMMITTED": "The mission was updated.",
++    "NO_CHANGE": "Nothing needed to change.",
++    "NEEDS_CLARIFICATION": "AERIS needs one more detail before it can act.",
++    "REJECTED_CONFLICT": "Rejected: it conflicts with the current mission.",
++    "UNSUPPORTED": "Rejected: AERIS cannot represent this request.",
++    "NOT_UNDERSTOOD": "Rejected: AERIS could not safely interpret this.",
++    "ERROR": "An internal error occurred.",
++}
++CONFLICT_PLAIN = {
++    "task_conflict": "Two tasks would clash with each other.",
++    "constraint_conflict": "It collides with an active restriction.",
++    "priority_conflict": "The requested priorities are inconsistent.",
++    "temporal_conflict": "The time windows are inconsistent.",
++    "spatial_conflict": "The places or spatial relations are inconsistent.",
++    "dependency_conflict": "The task ordering would be inconsistent.",
++    "resource_conflict": "A UAV or sensor would be used inconsistently.",
++    "reference_conflict": "AERIS cannot tell which object you mean.",
++}
+ VALIDATION_KIND = {
+     "VALID": "ok", "NEEDS_CLARIFICATION": "warn", "UNSUPPORTED_REQUEST": "warn", "INVALID_REQUEST": "err",
+ }  # fmt: skip
+@@ -184,3 +210,180 @@ def history_rows(history: list[dict[str, Any]], state: dict[str, Any]) -> list[d
+         }
+         for r in history
+     ]  # fmt: skip
++
++
++# --- plain-language layer ------------------------------------------------------------------
++# Built only from the backend's state and TurnRecord; nothing is inferred beyond them.
++
++
++def words(value: object) -> str:
++    """"avoid_zone" -> "avoid zone"."""
++    return str(value).replace("_", " ")
++
++
++def _by_id(state: dict[str, Any]) -> dict[str, tuple[str, dict[str, Any]]]:
++    out: dict[str, tuple[str, dict[str, Any]]] = {}
++    for coll, key in (
++        ("tasks", "task_id"), ("constraints", "constraint_id"), ("spatial_entities", "entity_id"),
++        ("resources", "resource_id"), ("temporal_constraints", "temporal_id"),
++        ("dependencies", "dependency_id"),
++    ):  # fmt: skip
++        for obj in state.get(coll, []):
++            out[obj[key]] = (coll, obj)
++    return out
++
++
++def _task_phrase(ident: str, state: dict[str, Any]) -> str:
++    nm = names(state)
++    return f"{ident} ({words(nm[ident])})" if ident in nm else ident
++
++
++def window_phrase(w: dict[str, Any]) -> str:
++    parts = []
++    if w.get("absolute_start"):
++        parts.append(f"from {w['absolute_start']}")
++    if w.get("absolute_end"):
++        parts.append(f"until {w['absolute_end']}")
++    if w.get("start_s") is not None:
++        parts.append(f"starting at t+{w['start_s']} s")
++    if w.get("end_s") is not None:
++        parts.append(f"ending at t+{w['end_s']} s")
++    if w.get("duration_s") is not None:
++        parts.append(f"for {w['duration_s']} s")
++    return " ".join(parts)
++
++
++def describe_added(ident: str, state: dict[str, Any]) -> str:
++    nm = names(state)
++    found = _by_id(state).get(ident)
++    if found is None:
++        if ident.startswith("relation:"):
++            _, subject, relation, obj = ident.split(":", 3)
++            return f"New relation: {nm.get(subject, subject)} {words(relation)} {nm.get(obj, obj)}"
++        return f"Added {ident}"
++    coll, o = found
++    if coll == "tasks":
++        role = " as backup" if o["role"] == "backup" else ""
++        prio = f", priority {o['priority']}" if o["priority"] else ""
++        return f"New task {ident}: {words(o['action'])} {nm.get(o['target'], o['target'] or '')}{role}{prio}"
++    if coll == "constraints":
++        return f"New restriction {ident}: {words(o['kind'])} {nm.get(o['target'], o['target'] or '')}".rstrip()
++    if coll == "spatial_entities":
++        return f"New place: {o['name']} ({o['kind']})"
++    if coll == "resources":
++        tasks = ", ".join(_task_phrase(i, state) for i in o["assigned_task_ids"]) or "no task"
++        kind = "UAV" if o["kind"] == "uav" else words(o["kind"])
++        return f"New {kind} {o['name']}, assigned to {tasks}"
++    if coll == "temporal_constraints":
++        return f"New time window on {_task_phrase(o['subject_id'], state)}: {window_phrase(o)}"
++    return (
++        f"New ordering: {_task_phrase(o['successor_task_id'], state)} starts after "
++        f"{_task_phrase(o['predecessor_task_id'], state)}"
++    )
++
++
++def _shown(value: object, nm: dict[str, str]) -> str:
++    if value in (None, "", [], {}):
++        return "none"
++    return words(nm.get(value, value) if isinstance(value, str) else value)
++
++
++def change_sentences(diff: dict[str, Any] | None, state: dict[str, Any]) -> list[str]:
++    """One readable sentence per change in a StateDiff. ``state`` is the state after the turn."""
++    if not diff:
++        return []
++    nm = names(state)
++    out = [describe_added(i, state) for i in diff.get("added", [])]
++    out += [f"Removed {i}" for i in diff.get("removed", [])]
++    for ch in diff.get("changed", []):
++        who = _task_phrase(ch["object_id"], state)
++        for f in ch["changes"]:
++            path, before, after = f["path"], f["before"], f["after"]
++            if path == "status" and after == "cancelled":
++                out.append(f"Cancelled {who}")
++            elif path == "status" and after == "overridden":
++                out.append(f"Lifted (overrode) restriction {who}")
++            else:
++                out.append(
++                    f"{who}: {words(path)} changed from {_shown(before, nm)} to {_shown(after, nm)}"
++                )
++    if diff.get("objective"):
++        o = diff["objective"]
++        out.append(f"Objective changed from {o['before']} to {o['after']}")
++    return out
++
++
++def outcome_summary(rec: dict[str, Any], state: dict[str, Any]) -> dict[str, Any]:
++    """What happened, why, and whether the mission state changed."""
++    status = rec["status"]
++    vb, va = rec["version_before"], rec["version_after"]
++    changed = rec["transition"] == "COMMITTED"
++    why: list[str] = []
++    next_step = ""
++    if status == "COMMITTED":
++        why.append("The instruction was interpreted, every reference was resolved, and no validation rule was violated.")
++    elif status == "NO_CHANGE":
++        why.append("The request was valid but asked for no effective change (for example an acknowledgement).")
++    elif status == "NEEDS_CLARIFICATION":
++        why.append(rec.get("clarification") or rec["message"])
++        next_step = "Answer the question in the command box, or type a new instruction."
++    elif status == "REJECTED_CONFLICT":
++        for cf in rec["conflicts"]:
++            plain = CONFLICT_PLAIN.get(cf["type"], words(cf["type"]))
++            why.append(f"{plain} {cf['detail']} [{cf['type']}]")
++        next_step = "Revise the instruction, or explicitly override the restriction if that is what you intend."
++    elif status == "UNSUPPORTED":
++        concepts = (rec.get("request") or {}).get("unsupported_concepts") or []
++        why.append(
++            "Outside the supported mission vocabulary: " + ", ".join(concepts)
++            if concepts else rec["message"]
++        )
++        next_step = RESTATE
++    else:
++        why.append(rec["message"])
++        next_step = RESTATE
++    if status != "COMMITTED" and rec.get("error") and status in ("NOT_UNDERSTOOD", "ERROR"):
++        why.append(f"Technical reason: {rec['error']}")
++    return {
++        "status": status,
++        "kind": STATUS_KIND.get(status, "muted"),
++        "label": STATUS_LABEL.get(status, status),
++        "headline": HEADLINE.get(status, status),
++        "state_line": (
++            f"Mission state changed: version v{vb} → v{va}."
++            if changed else f"Mission state did not change. It remains at version v{vb}."
++        ),
++        "why": why,
++        "changes": change_sentences(rec.get("diff"), state) if changed else [],
++        "next_step": next_step,
++    }
++
++
++def task_board(state: dict[str, Any], *, status: str = "active") -> list[dict[str, Any]]:
++    """Each task with its assigned UAVs, restrictions on its target, timing and ordering."""
++    nm = names(state)
++    board = []
++    for t in state["tasks"]:
++        if t["status"] != status:
++            continue
++        tid = t["task_id"]
++        board.append({
++            "id": tid,
++            "title": f"{words(t['action']).capitalize()} {nm.get(t['target'], t['target'] or '')}".strip(),
++            "priority": t["priority"],
++            "role": t["role"],
++            "uavs": [r["name"] for r in state["resources"] if tid in r["assigned_task_ids"]],
++            "restrictions": [
++                f"{c['constraint_id']}: {words(c['kind'])} {nm.get(c['target'], c['target'] or '')}".rstrip()
++                for c in state["constraints"]
++                if c["status"] == "active" and c["target"] and c["target"] == t["target"]
++            ],
++            "timing": [
++                window_phrase(w) for w in state["temporal_constraints"] if w["subject_id"] == tid
++            ],
++            "after": [
++                _task_phrase(d["predecessor_task_id"], state)
++                for d in state["dependencies"] if d["successor_task_id"] == tid
++            ],
++        })  # fmt: skip
++    return sorted(board, key=lambda b: (b["priority"] is None, b["priority"] or 0, b["id"]))
+diff --git a/src/missionstate/context/negation.py b/src/missionstate/context/negation.py
+new file mode 100644
+index 0000000..c9ee0f5
+--- /dev/null
++++ b/src/missionstate/context/negation.py
+@@ -0,0 +1,62 @@
++"""Negation safeguard: a negated instruction must never become its positive equivalent.
++
++Deterministic and deliberately conservative. It does not try to work out the *scope* of a
++negator. If the operator's words are negated, the only change that may be committed is adding
++a restriction; anything else (new or changed tasks, removals, overrides, assignments) becomes a
++clarification. The price is over-refusal of mixed instructions such as "survey A but do not
++enter B", which the operator must send as two instructions.
++
++Known limit: the check is a word list. Prohibitions phrased without any listed word
++("leave Zone B alone", "skip patrolling") are not detected here.
++"""
++
++import re
++
++_NEGATOR = re.compile(
++    r"\b(?:not|no|never|without|nobody|nothing|none|neither|nor|except|excluding|cannot|"
++    r"hold(?:ing)? off|refrain|forbid|forbidden|prohibit|prohibited|"
++    r"dont|donot|cant|wont|shouldnt|mustnt|"
++    r"doesnt|isnt|arent|neednt)\b|n['\u2019]t\b",
++    re.IGNORECASE,
++)
++# Wording that contains a negator but does not negate any requested action.
++_BENIGN = (
++    re.compile(r"\bno later than\b", re.IGNORECASE),
++    re.compile(r"\bno (?:longer|more) than (?=\d)", re.IGNORECASE),
++    re.compile(r"\bnothing else(?: for now)?\b", re.IGNORECASE),
++    # "We no longer need the X survey; abort it." - a reason followed by an explicit removal
++    re.compile(
++        r"\bwe no longer need\b[^;.]*[;.]\s*(?=(?:please )?(?:abort|cancel|drop|remove|scrap)\b)",
++        re.IGNORECASE,
++    ),
++)
++# Prohibitions phrased without a negator. "avoid" only counts as an instruction at the start, so
++# "lift the avoid restriction" is not caught.
++_PROHIBITIVE = re.compile(
++    r"\b(?:stay|keep) (?:out of|away from)\b|\bsteer clear of\b|\bkeep clear of\b|"
++    r"^(?:please )?avoid\b",
++    re.IGNORECASE,
++)
++# "don't avoid X" / "do not stay within X": negating a restriction phrase reverses its meaning.
++_REVERSED_RESTRICTION = re.compile(
++    r"(?:\bdo not|\bdoes not|n['\u2019]t|\bdont|\bneed not|\bno need to|\bnot)\s+"
++    r"(?:(?:need|have) to\s+)?"
++    r"(?:avoid|stay out|keep out|steer clear|stay away|keep away|keep clear|"
++    r"stay within|stay inside|keep within|remain)\b",
++    re.IGNORECASE,
++)
++
++
++def is_negated(text: str) -> bool:
++    """True if ``text`` contains wording that negates something."""
++    for pattern in _BENIGN:
++        text = pattern.sub(" ", text)
++    return _NEGATOR.search(text) is not None or is_prohibition(text)
++
++
++def is_prohibition(text: str) -> bool:
++    return _PROHIBITIVE.search(text.strip()) is not None
++
++
++def reverses_restriction(text: str) -> bool:
++    return _REVERSED_RESTRICTION.search(text) is not None
+diff --git a/src/missionstate/ui/aeris/pages/decision_trace.py b/src/missionstate/ui/aeris/pages/decision_trace.py
+new file mode 100644
+index 0000000..9d2c016
+--- /dev/null
++++ b/src/missionstate/ui/aeris/pages/decision_trace.py
+@@ -0,0 +1,104 @@
++"""Decision Trace: how one instruction was processed, stage by stage, from the saved TurnRecord."""
++
++from typing import Any
++
++import streamlit as st
++
++from missionstate.ui.aeris import components as c
++from missionstate.ui.aeris import view_models as vm
++from missionstate.ui.aeris.client import Api, ApiError
++
++
++def state_after(api: Api, sid: str, rec: dict[str, Any], fallback: dict[str, Any]) -> dict[str, Any]:
++    """The state as it was right after this turn, so old turns are described correctly."""
++    if rec["version_after"] == fallback["state_version"]:
++        return fallback
++    try:
++        return api.state(sid, rec["version_after"])
++    except ApiError:
++        return fallback
++
++
++def render(api: Api, sid: str, state: dict[str, Any], history: list[dict[str, Any]]) -> None:
++    if not history:
++        c.empty("Nothing to trace yet. Send an instruction from Mission Control.")
++        return
++    by_id = {r["turn_id"]: r for r in history}
++    pick = st.selectbox(
++        "Instruction",
++        list(by_id)[::-1],
++        format_func=lambda i: f"Turn {i}: {by_id[i]['utterance']}",
++        key="trace_turn",
++    )
++    render_trace(by_id[pick], state_after(api, sid, by_id[pick], state))
++
++
++def render_trace(rec: dict[str, Any], state: dict[str, Any]) -> None:
++    c.outcome_card(rec, state)
++    nm = vm.names(state)
++    stages = vm.pipeline_stages(rec)
++    c.heading(
++        "How the decision was made",
++        "The interpreter only proposes a reading. Resolution, validation and the state change are deterministic.",
++    )
++    for number, stage in enumerate(stages, 1):
++        c.html_block(
++            f'<div class="aeris-step"><div class="n">{number}</div><div><div><b>{c.esc(stage["name"])}</b> '
++            f"{c.chip(stage['headline'], stage['kind'])}</div>"
++            f'<div class="aeris-muted">{c.esc(stage["detail"])}</div></div></div>'
++        )
++
++    interp = rec.get("interpretation")
++    c.heading("What AERIS read in your words")
++    if interp is None:
++        c.note("No interpretation was produced.", warn=True)
++    elif not interp["items"]:
++        c.empty("No actionable items (an acknowledgement or a request for clarification).")
++    else:
++        for i, item in enumerate(interp["items"], 1):
++            c.html_block(f'<div class="aeris-hint">Item {i}</div>')
++            c.rows(vm.item_fields(item))
++
++    c.heading("References")
++    raw_refs = [it["reference"] for it in (interp or {}).get("items", []) if it.get("reference")]
++    c.rows(
++        [
++            ("Referring phrases", ", ".join(raw_refs) or "none"),
++            (
++                "Objects involved",
++                ", ".join(vm.label(i, nm) for i in rec["resolved_ids"]) or "none",
++            ),
++        ]
++    )
++    c.empty("The API reports object ids per turn, not which phrase mapped to which object.")
++
++    if rec["conflicts"]:
++        c.heading("Conflicts")
++        for cf in rec["conflicts"]:
++            subjects = ", ".join(
++                vm.label(i, nm) if i in nm else f"{i} (proposed, not applied)"
++                for i in cf["subject_ids"]
++            )
++            c.html_block(
++                f'<div class="aeris-warn"><b>{c.esc(vm.CONFLICT_PLAIN.get(cf["type"], cf["type"]))}</b><br>'
++                f"{c.esc(cf['detail'])}<br><span class='aeris-muted'>{c.esc(cf['type'])} · {c.esc(subjects or 'no subject ids')}</span></div>"
++            )
++
++    with st.expander("Technical details"):
++        c.rows(
++            [
++                ("Interpreter", rec["interpreter"]),
++                ("Operation", rec["operation"] or "-"),
++                ("Validation outcome", rec["validation"] or "not reached"),
++                ("Transition outcome", rec["transition"]),
++                ("Interpreter confidence", interp["confidence"] if interp else "-"),
++                ("Latency", f"{rec['latency_ms']} ms"),
++                ("Input source", rec["input_source"]),
++                ("Raw transcript", rec["raw_transcript"] or "-"),
++                ("Pipeline note", rec["error"] or "-"),
++            ]
++        )
++        lines = vm.diff_lines(rec.get("diff"))
++        if lines:
++            st.code("\n".join(lines), language="diff")
++        st.json(rec, expanded=False)
+diff --git a/src/missionstate/ui/aeris/pages/mission_control.py b/src/missionstate/ui/aeris/pages/mission_control.py
+new file mode 100644
+index 0000000..464278a
+--- /dev/null
++++ b/src/missionstate/ui/aeris/pages/mission_control.py
+@@ -0,0 +1,172 @@
++"""Mission Control: the landing page. Current mission, command box, latest outcome."""
++
++import hashlib
++from typing import Any
++
++import streamlit as st
++
++from missionstate.ui.aeris import components as c
++from missionstate.ui.aeris import view_models as vm
++from missionstate.ui.aeris.client import Api, ApiError
++
++# Suggested instructions only. They are sent through the real pipeline; their outcome depends
++# on the current mission state, so no outcome is promised here.
++EXAMPLES = [
++    "Survey Zone A.",
++    "Use UAV-1 to survey Zone B.",
++    "Patrol Zone C after the survey.",
++    "Make that the highest priority.",
++    "Do not enter Zone Red.",
++    "Enter Zone Red.",
++]
++
++
++def submit(api: Api, sid: str, text: str, source: str = "text", raw: str | None = None) -> bool:
++    """Send one instruction through the real backend. Returns True if the backend answered."""
++    if st.session_state.get("busy"):
++        return False  # a submission is already in flight; never double-send
++    st.session_state["busy"] = True
++    try:
++        with st.spinner("Processing: interpretation → resolution → validation → transition…"):
++            api.submit(sid, text, source, raw)
++        st.session_state.pop("last_error", None)
++        return True
++    except ApiError as err:
++        st.session_state["last_error"] = (
++            f"No answer was received ({err.kind}): {err.detail}. Check Mission History before "
++            "sending the instruction again."
++        )
++        return False
++    finally:
++        st.session_state["busy"] = False
++
++
++def render(
++    api: Api, sid: str, ctx: dict[str, Any], state: dict[str, Any], history: list[dict[str, Any]]
++) -> None:
++    active = vm.task_board(state)
++    c.stats(
++        [
++            ("Mission version", f"v{state['state_version']}"),
++            ("Active tasks", len(active)),
++            ("UAVs / resources", len(state["resources"])),
++            ("Active restrictions", sum(k["status"] == "active" for k in state["constraints"])),
++        ]
++    )
++    _command(api, sid, ctx)
++
++    if history:
++        c.heading("Latest outcome")
++        c.outcome_card(history[-1], state)
++        c.empty("Open Decision Trace to see how this decision was reached.")
++
++    _examples(api, sid)
++    _voice(api, sid)
++    _current_mission(state, active)
++
++
++def _command(api: Api, sid: str, ctx: dict[str, Any]) -> None:
++    c.heading(
++        "Give an instruction",
++        "Add, change or cancel tasks, assign UAVs, set time windows, or add and override restrictions.",
++    )
++    if st.session_state.get("last_error"):
++        st.error(st.session_state["last_error"])
++    if ctx.get("pending_question"):
++        c.html_block(
++            f'<div class="aeris-banner">{c.chip("Awaiting your answer", "warn")} {c.esc(ctx["pending_question"])}</div>'
++        )
++    with st.form("composer", clear_on_submit=True):
++        text = st.text_input(
++            "Operator instruction",
++            placeholder="Type an instruction, e.g. “Survey Zone A.”",
++            label_visibility="collapsed",
++        )
++        sent = st.form_submit_button("Send instruction", type="primary")
++    if sent:
++        if text.strip():
++            submit(api, sid, text)
++            st.rerun()
++        else:
++            st.warning("Enter an instruction first.")
++
++
++def _examples(api: Api, sid: str) -> None:
++    c.html_block('<div class="aeris-hint">Examples. Clicking one sends it to this mission.</div>')
++    cols = st.columns(3)
++    for i, ex in enumerate(EXAMPLES):
++        if cols[i % 3].button(ex, key=f"ex_{i}", width="stretch"):
++            submit(api, sid, ex)
++            st.rerun()
++
++
++def _current_mission(state: dict[str, Any], active: list[dict[str, Any]]) -> None:
++    nm = vm.names(state)
++    c.heading("Current mission", f"Mission {state['mission_id']}, version v{state['state_version']}.")
++    if not active:
++        c.empty("No active tasks yet.")
++    c.task_cards(active)
++
++    restrictions = [k for k in state["constraints"] if k["status"] == "active"]
++    if restrictions:
++        c.heading("Active restrictions")
++        c.rows(
++            [
++                (k["constraint_id"], f"{vm.words(k['kind'])} {nm.get(k['target'], '')}".strip())
++                for k in restrictions
++            ]
++        )
++    if state["resources"]:
++        c.heading("UAVs and resources")
++        c.rows(
++            [
++                (
++                    f"{r['name']} ({vm.words(r['kind'])})",
++                    ", ".join(vm.label(i, nm) for i in r["assigned_task_ids"]) or "unassigned",
++                )
++                for r in state["resources"]
++            ]
++        )
++
++
++def _voice(api: Api, sid: str) -> None:
++    with st.expander("Voice input (optional, local Whisper; you can edit the text before sending)"):
++        gen = st.session_state.get("audio_gen", 0)
++        audio = st.audio_input("Record an instruction", key=f"audio_{gen}")
++        if audio is not None:
++            data = audio.getvalue()
++            digest = hashlib.sha256(data).hexdigest()
++            if st.session_state.get("audio_hash") != digest:
++                st.session_state["audio_hash"] = digest
++                st.session_state.pop("voice_error", None)
++                try:
++                    from missionstate.ui.aeris.speech_cache import transcribe
++
++                    with st.spinner("Transcribing locally…"):
++                        text = transcribe(data)
++                    st.session_state["transcript"] = text
++                    st.session_state["transcript_raw"] = text
++                except Exception as err:  # speech is optional: show, never crash the page
++                    st.session_state["voice_error"] = f"{type(err).__name__}: {err}"
++        if st.session_state.get("voice_error"):
++            st.error(f"Voice transcription unavailable. {st.session_state['voice_error']}")
++        if "transcript" in st.session_state:
++            st.text_area("Transcription (editable)", key="transcript", height=80)
++            a, b = st.columns(2)
++            if a.button(
++                "Submit transcription", key="voice_submit", type="primary", width="stretch"
++            ):
++                edited = st.session_state.get("transcript", "").strip()
++                if edited:
++                    raw = st.session_state.get("transcript_raw")
++                    submit(api, sid, edited, "voice", raw)
++                    for k in ("transcript", "transcript_raw", "audio_hash"):
++                        st.session_state.pop(k, None)
++                    st.session_state["audio_gen"] = gen + 1
++                    st.rerun()
++                st.warning("The transcription is empty.")
++            if b.button("Discard", key="voice_discard", width="stretch"):
++                for k in ("transcript", "transcript_raw", "audio_hash"):
++                    st.session_state.pop(k, None)
++                st.session_state["audio_gen"] = gen + 1
++                st.rerun()

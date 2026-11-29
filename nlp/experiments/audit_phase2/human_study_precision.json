@@ -1,0 +1,656 @@
+{
+  "status": "NO HUMAN DATA EXISTS. These are design calculations, not results.",
+  "studies_are_separate": "Study 1 evaluates the system on human language; study 2 evaluates the synthetic benchmark's labels. They answer different questions and must never be pooled.",
+  "study_1_independent_150": {
+    "planned_turns": 150,
+    "per_phenomenon": {
+      "pronoun_coreference": {
+        "planned_turns": 25,
+        "precision": {
+          "observed_0.3": {
+            "k_of_n": "8/25",
+            "wilson95": [
+              0.172,
+              0.5159
+            ],
+            "half_width_pp": 17.2
+          },
+          "observed_0.5": {
+            "k_of_n": "12/25",
+            "wilson95": [
+              0.3003,
+              0.665
+            ],
+            "half_width_pp": 18.2
+          },
+          "observed_0.7": {
+            "k_of_n": "18/25",
+            "wilson95": [
+              0.5242,
+              0.8572
+            ],
+            "half_width_pp": 16.6
+          },
+          "observed_0.9": {
+            "k_of_n": "22/25",
+            "wilson95": [
+              0.7004,
+              0.9583
+            ],
+            "half_width_pp": 12.9
+          }
+        }
+      },
+      "ellipsis": {
+        "planned_turns": 15,
+        "precision": {
+          "observed_0.3": {
+            "k_of_n": "4/15",
+            "wilson95": [
+              0.109,
+              0.5195
+            ],
+            "half_width_pp": 20.5
+          },
+          "observed_0.5": {
+            "k_of_n": "8/15",
+            "wilson95": [
+              0.3012,
+              0.7519
+            ],
+            "half_width_pp": 22.5
+          },
+          "observed_0.7": {
+            "k_of_n": "10/15",
+            "wilson95": [
+              0.4171,
+              0.8482
+            ],
+            "half_width_pp": 21.6
+          },
+          "observed_0.9": {
+            "k_of_n": "14/15",
+            "wilson95": [
+              0.7018,
+              0.9881
+            ],
+            "half_width_pp": 14.3
+          }
+        }
+      },
+      "follow_up_modification": {
+        "planned_turns": 25,
+        "precision": {
+          "observed_0.3": {
+            "k_of_n": "8/25",
+            "wilson95": [
+              0.172,
+              0.5159
+            ],
+            "half_width_pp": 17.2
+          },
+          "observed_0.5": {
+            "k_of_n": "12/25",
+            "wilson95": [
+              0.3003,
+              0.665
+            ],
+            "half_width_pp": 18.2
+          },
+          "observed_0.7": {
+            "k_of_n": "18/25",
+            "wilson95": [
+              0.5242,
+              0.8572
+            ],
+            "half_width_pp": 16.6
+          },
+          "observed_0.9": {
+            "k_of_n": "22/25",
+            "wilson95": [
+              0.7004,
+              0.9583
+            ],
+            "half_width_pp": 12.9
+          }
+        }
+      },
+      "removal": {
+        "planned_turns": 12,
+        "precision": {
+          "observed_0.3": {
+            "k_of_n": "4/12",
+            "wilson95": [
+              0.1381,
+              0.6094
+            ],
+            "half_width_pp": 23.6
+          },
+          "observed_0.5": {
+            "k_of_n": "6/12",
+            "wilson95": [
+              0.2538,
+              0.7462
+            ],
+            "half_width_pp": 24.6
+          },
+          "observed_0.7": {
+            "k_of_n": "8/12",
+            "wilson95": [
+              0.3906,
+              0.8619
+            ],
+            "half_width_pp": 23.6
+          },
+          "observed_0.9": {
+            "k_of_n": "11/12",
+            "wilson95": [
+              0.6461,
+              0.9851
+            ],
+            "half_width_pp": 16.9
+          }
+        }
+      },
+      "override": {
+        "planned_turns": 12,
+        "precision": {
+          "observed_0.3": {
+            "k_of_n": "4/12",
+            "wilson95": [
+              0.1381,
+              0.6094
+            ],
+            "half_width_pp": 23.6
+          },
+          "observed_0.5": {
+            "k_of_n": "6/12",
+            "wilson95": [
+              0.2538,
+              0.7462
+            ],
+            "half_width_pp": 24.6
+          },
+          "observed_0.7": {
+            "k_of_n": "8/12",
+            "wilson95": [
+              0.3906,
+              0.8619
+            ],
+            "half_width_pp": 23.6
+          },
+          "observed_0.9": {
+            "k_of_n": "11/12",
+            "wilson95": [
+              0.6461,
+              0.9851
+            ],
+            "half_width_pp": 16.9
+          }
+        }
+      },
+      "ambiguous_reference": {
+        "planned_turns": 15,
+        "precision": {
+          "observed_0.3": {
+            "k_of_n": "4/15",
+            "wilson95": [
+              0.109,
+              0.5195
+            ],
+            "half_width_pp": 20.5
+          },
+          "observed_0.5": {
+            "k_of_n": "8/15",
+            "wilson95": [
+              0.3012,
+              0.7519
+            ],
+            "half_width_pp": 22.5
+          },
+          "observed_0.7": {
+            "k_of_n": "10/15",
+            "wilson95": [
+              0.4171,
+              0.8482
+            ],
+            "half_width_pp": 21.6
+          },
+          "observed_0.9": {
+            "k_of_n": "14/15",
+            "wilson95": [
+              0.7018,
+              0.9881
+            ],
+            "half_width_pp": 14.3
+          }
+        }
+      },
+      "pending_clarification_answer": {
+        "planned_turns": 12,
+        "precision": {
+          "observed_0.3": {
+            "k_of_n": "4/12",
+            "wilson95": [
+              0.1381,
+              0.6094
+            ],
+            "half_width_pp": 23.6
+          },
+          "observed_0.5": {
+            "k_of_n": "6/12",
+            "wilson95": [
+              0.2538,
+              0.7462
+            ],
+            "half_width_pp": 24.6
+          },
+          "observed_0.7": {
+            "k_of_n": "8/12",
+            "wilson95": [
+              0.3906,
+              0.8619
+            ],
+            "half_width_pp": 23.6
+          },
+          "observed_0.9": {
+            "k_of_n": "11/12",
+            "wilson95": [
+              0.6461,
+              0.9851
+            ],
+            "half_width_pp": 16.9
+          }
+        }
+      },
+      "conflict": {
+        "planned_turns": 15,
+        "precision": {
+          "observed_0.3": {
+            "k_of_n": "4/15",
+            "wilson95": [
+              0.109,
+              0.5195
+            ],
+            "half_width_pp": 20.5
+          },
+          "observed_0.5": {
+            "k_of_n": "8/15",
+            "wilson95": [
+              0.3012,
+              0.7519
+            ],
+            "half_width_pp": 22.5
+          },
+          "observed_0.7": {
+            "k_of_n": "10/15",
+            "wilson95": [
+              0.4171,
+              0.8482
+            ],
+            "half_width_pp": 21.6
+          },
+          "observed_0.9": {
+            "k_of_n": "14/15",
+            "wilson95": [
+              0.7018,
+              0.9881
+            ],
+            "half_width_pp": 14.3
+          }
+        }
+      },
+      "unsupported_request": {
+        "planned_turns": 10,
+        "precision": {
+          "observed_0.3": {
+            "k_of_n": "3/10",
+            "wilson95": [
+              0.1078,
+              0.6032
+            ],
+            "half_width_pp": 24.8
+          },
+          "observed_0.5": {
+            "k_of_n": "5/10",
+            "wilson95": [
+              0.2366,
+              0.7634
+            ],
+            "half_width_pp": 26.3
+          },
+          "observed_0.7": {
+            "k_of_n": "7/10",
+            "wilson95": [
+              0.3968,
+              0.8922
+            ],
+            "half_width_pp": 24.8
+          },
+          "observed_0.9": {
+            "k_of_n": "9/10",
+            "wilson95": [
+              0.5958,
+              0.9821
+            ],
+            "half_width_pp": 19.3
+          }
+        }
+      },
+      "valid_no_op": {
+        "planned_turns": 9,
+        "precision": {
+          "observed_0.3": {
+            "k_of_n": "3/9",
+            "wilson95": [
+              0.1206,
+              0.6458
+            ],
+            "half_width_pp": 26.3
+          },
+          "observed_0.5": {
+            "k_of_n": "4/9",
+            "wilson95": [
+              0.1888,
+              0.7334
+            ],
+            "half_width_pp": 27.2
+          },
+          "observed_0.7": {
+            "k_of_n": "6/9",
+            "wilson95": [
+              0.3542,
+              0.8794
+            ],
+            "half_width_pp": 26.3
+          },
+          "observed_0.9": {
+            "k_of_n": "8/9",
+            "wilson95": [
+              0.565,
+              0.9801
+            ],
+            "half_width_pp": 20.8
+          }
+        }
+      }
+    },
+    "paired_system_comparison": {
+      "minimum_discordant_pairs_that_can_reach_significance": 6,
+      "by_discordant_total": {
+        "6": {
+          "max_minority_for_p<0.05": 0,
+          "example_split": "6/0",
+          "p": 0.03125
+        },
+        "7": {
+          "max_minority_for_p<0.05": 0,
+          "example_split": "7/0",
+          "p": 0.01562
+        },
+        "8": {
+          "max_minority_for_p<0.05": 0,
+          "example_split": "8/0",
+          "p": 0.00781
+        },
+        "9": {
+          "max_minority_for_p<0.05": 1,
+          "example_split": "8/1",
+          "p": 0.03906
+        },
+        "10": {
+          "max_minority_for_p<0.05": 1,
+          "example_split": "9/1",
+          "p": 0.02148
+        },
+        "11": {
+          "max_minority_for_p<0.05": 1,
+          "example_split": "10/1",
+          "p": 0.01172
+        },
+        "12": {
+          "max_minority_for_p<0.05": 2,
+          "example_split": "10/2",
+          "p": 0.03857
+        },
+        "13": {
+          "max_minority_for_p<0.05": 2,
+          "example_split": "11/2",
+          "p": 0.02246
+        },
+        "14": {
+          "max_minority_for_p<0.05": 2,
+          "example_split": "12/2",
+          "p": 0.01294
+        },
+        "15": {
+          "max_minority_for_p<0.05": 3,
+          "example_split": "12/3",
+          "p": 0.03516
+        },
+        "16": {
+          "max_minority_for_p<0.05": 3,
+          "example_split": "13/3",
+          "p": 0.02127
+        },
+        "17": {
+          "max_minority_for_p<0.05": 4,
+          "example_split": "13/4",
+          "p": 0.04904
+        },
+        "18": {
+          "max_minority_for_p<0.05": 4,
+          "example_split": "14/4",
+          "p": 0.03088
+        },
+        "19": {
+          "max_minority_for_p<0.05": 4,
+          "example_split": "15/4",
+          "p": 0.01921
+        },
+        "20": {
+          "max_minority_for_p<0.05": 5,
+          "example_split": "15/5",
+          "p": 0.04139
+        },
+        "21": {
+          "max_minority_for_p<0.05": 5,
+          "example_split": "16/5",
+          "p": 0.0266
+        },
+        "22": {
+          "max_minority_for_p<0.05": 5,
+          "example_split": "17/5",
+          "p": 0.0169
+        },
+        "23": {
+          "max_minority_for_p<0.05": 6,
+          "example_split": "17/6",
+          "p": 0.03469
+        },
+        "24": {
+          "max_minority_for_p<0.05": 6,
+          "example_split": "18/6",
+          "p": 0.02266
+        },
+        "25": {
+          "max_minority_for_p<0.05": 7,
+          "example_split": "18/7",
+          "p": 0.04329
+        },
+        "26": {
+          "max_minority_for_p<0.05": 7,
+          "example_split": "19/7",
+          "p": 0.02896
+        },
+        "27": {
+          "max_minority_for_p<0.05": 7,
+          "example_split": "20/7",
+          "p": 0.01916
+        },
+        "28": {
+          "max_minority_for_p<0.05": 8,
+          "example_split": "20/8",
+          "p": 0.0357
+        },
+        "29": {
+          "max_minority_for_p<0.05": 8,
+          "example_split": "21/8",
+          "p": 0.02412
+        },
+        "30": {
+          "max_minority_for_p<0.05": 9,
+          "example_split": "21/9",
+          "p": 0.04277
+        },
+        "31": {
+          "max_minority_for_p<0.05": 9,
+          "example_split": "22/9",
+          "p": 0.02945
+        },
+        "32": {
+          "max_minority_for_p<0.05": 9,
+          "example_split": "23/9",
+          "p": 0.02006
+        },
+        "33": {
+          "max_minority_for_p<0.05": 10,
+          "example_split": "23/10",
+          "p": 0.03508
+        },
+        "34": {
+          "max_minority_for_p<0.05": 10,
+          "example_split": "24/10",
+          "p": 0.02431
+        },
+        "35": {
+          "max_minority_for_p<0.05": 11,
+          "example_split": "24/11",
+          "p": 0.04096
+        },
+        "36": {
+          "max_minority_for_p<0.05": 11,
+          "example_split": "25/11",
+          "p": 0.02882
+        },
+        "37": {
+          "max_minority_for_p<0.05": 12,
+          "example_split": "25/12",
+          "p": 0.04703
+        },
+        "38": {
+          "max_minority_for_p<0.05": 12,
+          "example_split": "26/12",
+          "p": 0.03355
+        },
+        "39": {
+          "max_minority_for_p<0.05": 12,
+          "example_split": "27/12",
+          "p": 0.0237
+        },
+        "40": {
+          "max_minority_for_p<0.05": 13,
+          "example_split": "27/13",
+          "p": 0.03848
+        }
+      }
+    },
+    "reading": [
+      "At 25 turns, a per-phenomenon accuracy is known only to about +/-19 percentage points. The set can show that a system fails on human wording; it cannot rank two systems within a phenomenon.",
+      "A paired P-LLM/B2 comparison on 150 turns needs at least 6 disagreeing turns, all one way, before any exact McNemar p can fall below 0.05.",
+      "Its real value is qualitative: whether human operators phrase revisions in ways the 105 templates never produced, and whether the system commits anything unsafe on them."
+    ]
+  },
+  "study_2_benchmark_audit_960": {
+    "sampled_turns": 960,
+    "cells": 48,
+    "turns_per_cell": 20,
+    "double_annotated_for_agreement": 240,
+    "blind_repeats_for_self_consistency": 96,
+    "coverage": {
+      "sampled_share_of_7856_turns": 0.1222,
+      "per_cell_sensitivity": {
+        "true_cell_defect_rate_0.01": {
+          "p_observe_at_least_one_in_20": 0.182,
+          "p_cell_shows_nothing": 0.818
+        },
+        "true_cell_defect_rate_0.02": {
+          "p_observe_at_least_one_in_20": 0.332,
+          "p_cell_shows_nothing": 0.668
+        },
+        "true_cell_defect_rate_0.05": {
+          "p_observe_at_least_one_in_20": 0.642,
+          "p_cell_shows_nothing": 0.358
+        },
+        "true_cell_defect_rate_0.1": {
+          "p_observe_at_least_one_in_20": 0.878,
+          "p_cell_shows_nothing": 0.122
+        },
+        "true_cell_defect_rate_0.2": {
+          "p_observe_at_least_one_in_20": 0.988,
+          "p_cell_shows_nothing": 0.012
+        }
+      },
+      "overall_rate_precision": {
+        "observed_defect_rate_0.01": {
+          "k_of_n": "10/960",
+          "wilson95": [
+            0.0057,
+            0.0191
+          ]
+        },
+        "observed_defect_rate_0.05": {
+          "k_of_n": "48/960",
+          "wilson95": [
+            0.0379,
+            0.0657
+          ]
+        },
+        "observed_defect_rate_0.1": {
+          "k_of_n": "96/960",
+          "wilson95": [
+            0.0826,
+            0.1206
+          ]
+        },
+        "observed_defect_rate_0.25": {
+          "k_of_n": "240/960",
+          "wilson95": [
+            0.2236,
+            0.2784
+          ]
+        }
+      },
+      "agreement_precision": {
+        "observed_agreement_0.7": {
+          "shared_items": 240,
+          "wilson95_on_raw_agreement": [
+            0.6392,
+            0.7545
+          ]
+        },
+        "observed_agreement_0.8": {
+          "shared_items": 240,
+          "wilson95_on_raw_agreement": [
+            0.7448,
+            0.8457
+          ]
+        },
+        "observed_agreement_0.9": {
+          "shared_items": 240,
+          "wilson95_on_raw_agreement": [
+            0.8555,
+            0.9319
+          ]
+        }
+      }
+    },
+    "reading": [
+      "960 of 7,856 turns is 12.2% of the benchmark.",
+      "A 20-turn cell misses a 5% defect rate about a third of the time, so 'no defect found in this family' is weak evidence for that family.",
+      "The pooled rate is precise: an observed 5% lands within roughly +/-1.5 percentage points, which is enough to say whether the benchmark is broadly sound.",
+      "240 double-annotated items give raw agreement to about +/-5 points, enough to distinguish good agreement from poor, not to compare two kappa values closely.",
+      "This study cannot validate the SYSTEM. It can only tell whether the benchmark's utterances and labels mean what the generator intended."
+    ]
+  }
+}

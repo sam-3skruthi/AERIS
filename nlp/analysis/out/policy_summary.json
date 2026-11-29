@@ -1,0 +1,47 @@
+{
+  "llm": {
+    "turns": 1569,
+    "fidelity_mismatches_vs_stored": 0,
+    "mismatch_examples": [],
+    "turns_changed_by_policy_fix": 9,
+    "changed_ids": [
+      "D00079.t04",
+      "D00289.t04",
+      "D00498.t04",
+      "D00708.t04",
+      "D00709.t04",
+      "D00918.t04",
+      "D00919.t04",
+      "D01128.t04",
+      "D01129.t04"
+    ]
+  },
+  "llm_nocontext": {
+    "turns": 1569,
+    "fidelity_mismatches_vs_stored": 0,
+    "mismatch_examples": [],
+    "turns_changed_by_policy_fix": 0,
+    "changed_ids": []
+  },
+  "rules": {
+    "turns": 1569,
+    "fidelity_mismatches_vs_stored": 0,
+    "mismatch_examples": [],
+    "turns_changed_by_policy_fix": 0,
+    "changed_ids": []
+  },
+  "rules_nocontext": {
+    "turns": 1569,
+    "fidelity_mismatches_vs_stored": 0,
+    "mismatch_examples": [],
+    "turns_changed_by_policy_fix": 0,
+    "changed_ids": []
+  },
+  "rules_novalidation": {
+    "turns": 1569,
+    "fidelity_mismatches_vs_stored": 0,
+    "mismatch_examples": [],
+    "turns_changed_by_policy_fix": 0,
+    "changed_ids": []
+  }
+}

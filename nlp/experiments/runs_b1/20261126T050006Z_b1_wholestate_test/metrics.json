@@ -1,0 +1,18 @@
+{
+  "turns": 283,
+  "structured_output_validity (parsed as JSON)": 1.0,
+  "invalid_state_rate (parsed but violates mission-state/v1)": 0.1908,
+  "contract_valid_states": 229,
+  "mission_state_exact_match": 0.1625,
+  "mission_state_exact_match_given_valid": 0.2009,
+  "derived_operation_accuracy (ADD/MODIFY/REMOVE/NO_OP only)": 0.0459,
+  "derived_operation_accuracy_excluding_inexpressible": 0.0469,
+  "unsafe_commit_rate (changed state while gold=NOT_APPLIED)": 0.0208,
+  "latency_ms_median": 18246.14,
+  "latency_ms_p95": 40400.73,
+  "attempts": {
+    "total": 283,
+    "turns_with_retry": 0
+  },
+  "note": "B1 emits a whole state, so it has no UpdateRequest, no conflict report and no clarification decision: operation accuracy is derived from the state diff and OVERRIDE/CLARIFY are not expressible by this baseline."
+}

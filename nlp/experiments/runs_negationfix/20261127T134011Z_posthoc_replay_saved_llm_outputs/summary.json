@@ -1,0 +1,1236 @@
+{
+  "P-LLM": {
+    "as_run": {
+      "mission_state_exact_match": "810/1569",
+      "unsafe_commits": "20/300",
+      "wrong_commits": "212/646",
+      "false_rejections": "547/1173"
+    },
+    "post_fix_replay": {
+      "mission_state_exact_match": "811/1569",
+      "unsafe_commits": "19/300",
+      "wrong_commits": "201/635",
+      "false_rejections": "557/1173"
+    },
+    "turns_changed": 49,
+    "changed": [
+      {
+        "example_id": "D00053.t04",
+        "utterance": "It runs for 30 seconds.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00055.t02",
+        "utterance": "Also, look for Old Quarry (also known as the pit).",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00056.t01",
+        "utterance": "New task: examine Zone S (also known as sector sierra), first.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00058.t02",
+        "utterance": "Take a look at Old Quarry (also known as the pit).",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00062.t04",
+        "utterance": "Rule for today: keep out of Sector 33.",
+        "gold_transition": "NOT_APPLIED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": true
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": true
+        }
+      },
+      {
+        "example_id": "D00067.t05",
+        "utterance": "I would like you to call the police to Old Quarry.",
+        "gold_transition": "NOT_APPLIED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": true
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": true
+        }
+      },
+      {
+        "example_id": "D00069.t04",
+        "utterance": "Standing order - keep out of Sector 38.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00074.t01",
+        "utterance": "Keep on the cargo ship: follow it along Route Cobalt.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00074.t03",
+        "utterance": "Actually, make that one the top priority.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00076.t03",
+        "utterance": "Sequence: the Crater Sector monitoring, then the Hilltop Hangar survey after it.",
+        "gold_transition": "NOT_APPLIED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": true
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": true
+        }
+      },
+      {
+        "example_id": "D00079.t01",
+        "utterance": "Sector 33 goes first - search it.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00082.t05",
+        "utterance": "Also, watch Crater Sector as a backup.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "INVALID_REQUEST",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00083.t05",
+        "utterance": "One more thing - take a look at Summit Field as the fallback.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "INVALID_REQUEST",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00255.t02",
+        "utterance": "Standing order - keep out of Zone X.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00268.t04",
+        "utterance": "Sequence: the Hilltop Hangar inspection, then the Sector 35 inspection once it.",
+        "gold_transition": "NOT_APPLIED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": true
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": true
+        }
+      },
+      {
+        "example_id": "D00269.t03",
+        "utterance": "The Sea Bridge inspection comes after the Glacier Sector patrol.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00272.t04",
+        "utterance": "Standing order - keep out of Relay Area.",
+        "gold_transition": "NOT_APPLIED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": true
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": true
+        }
+      },
+      {
+        "example_id": "D00275.t02",
+        "utterance": "Please deploy the ground robots to Zone S right away.",
+        "gold_transition": "NOT_APPLIED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": true
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": true
+        }
+      },
+      {
+        "example_id": "D00282.t01",
+        "utterance": "Sector 35 goes first - circle it.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00293.t05",
+        "utterance": "Watch Delta Field as backup.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "INVALID_REQUEST",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00464.t02",
+        "utterance": "Rule for today: keep out of Zone T.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00478.t03",
+        "utterance": "The Bell Tower inspection comes after the Zone T monitoring.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00488.t05",
+        "utterance": "Please call the police to Sea Bridge right away.",
+        "gold_transition": "NOT_APPLIED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": true
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": true
+        }
+      },
+      {
+        "example_id": "D00490.t10",
+        "utterance": "Forget it, scrap the Zone S monitoring.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00491.t05",
+        "utterance": "Poplar Path, fly to it as a backup.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00496.t03",
+        "utterance": "Sequence: the Sector 32 patrol, then the Dam Tower monitoring once it.",
+        "gold_transition": "NOT_APPLIED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": true
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": true
+        }
+      },
+      {
+        "example_id": "D00497.t03",
+        "utterance": "Sequence: the Zone T monitoring, then the Old Quarry inspection after it.",
+        "gold_transition": "NOT_APPLIED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": true
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": true
+        }
+      },
+      {
+        "example_id": "D00502.t05",
+        "utterance": "Relay Area, inspect it as a backup.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "INVALID_REQUEST",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00686.t04",
+        "utterance": "Actually, mark the Tide Gate inspection number one.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00689.t03",
+        "utterance": "Sequence: the Zone U patrol, then the Cable Mast inspection after it.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00689.t04",
+        "utterance": "Sequence: the Cable Mast inspection, then the Zone U patrol after it.",
+        "gold_transition": "NOT_APPLIED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": true
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": true
+        }
+      },
+      {
+        "example_id": "D00702.t03",
+        "utterance": "Set it the main target now.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00883.t03",
+        "utterance": "Please survey Prairie Field as a backup.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00898.t03",
+        "utterance": "Sequence: the Zone Z survey, then the Reactor Building inspection after it.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00899.t04",
+        "utterance": "Sequence: the Tide Gate inspection, then the Zone Y monitoring after it.",
+        "gold_transition": "NOT_APPLIED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": true
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": true
+        }
+      },
+      {
+        "example_id": "D00903.t04",
+        "utterance": "Standing order - keep out of Glacier Sector.",
+        "gold_transition": "NOT_APPLIED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": true
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": true
+        }
+      },
+      {
+        "example_id": "D00915.t03",
+        "utterance": "Sequence: the Sector 31 inspection, then the Salt Works survey after it.",
+        "gold_transition": "NOT_APPLIED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": true
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": true
+        }
+      },
+      {
+        "example_id": "D01102.t03",
+        "utterance": "The one I meant is Sector 38.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D01107.t03",
+        "utterance": "Prairie Field goes first - sweep it.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D01107.t05",
+        "utterance": "Set that one the next priority.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NO_CHANGE",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D01109.t03",
+        "utterance": "The Hilltop Hangar inspection comes after the Zone U survey.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D01109.t04",
+        "utterance": "Sequence: the Hilltop Hangar inspection, then the Zone U survey after it.",
+        "gold_transition": "NOT_APPLIED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": true
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": true
+        }
+      },
+      {
+        "example_id": "D01112.t04",
+        "utterance": "Standing order - do not enter Sector 37.",
+        "gold_transition": "NOT_APPLIED",
+        "as_run": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": true
+        }
+      },
+      {
+        "example_id": "D01119.t04",
+        "utterance": "Standing order - keep out of Zone T.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D01119.t10",
+        "utterance": "We no longer need the Sector 35 survey; scrap it.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D01122.t05",
+        "utterance": "One more thing - proceed to Maple Lane as reserve.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D01123.t01",
+        "utterance": "Keep on the cargo ship: track it along Maple Lane.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D01123.t03",
+        "utterance": "Make this one the highest priority.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D01127.t03",
+        "utterance": "Sequence: the Sector 34 inspection, then the Cliff Station survey after it.",
+        "gold_transition": "NOT_APPLIED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": true
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": true
+        }
+      }
+    ]
+  },
+  "B2": {
+    "as_run": {
+      "mission_state_exact_match": "792/1569",
+      "unsafe_commits": "2/300",
+      "wrong_commits": "170/568",
+      "false_rejections": "607/1173"
+    },
+    "post_fix_replay": {
+      "mission_state_exact_match": "792/1569",
+      "unsafe_commits": "2/300",
+      "wrong_commits": "159/557",
+      "false_rejections": "618/1173"
+    },
+    "turns_changed": 31,
+    "changed": [
+      {
+        "example_id": "D00056.t01",
+        "utterance": "New task: examine Zone S (also known as sector sierra), first.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00062.t04",
+        "utterance": "Rule for today: keep out of Sector 33.",
+        "gold_transition": "NOT_APPLIED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": true
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": true
+        }
+      },
+      {
+        "example_id": "D00069.t04",
+        "utterance": "Standing order - keep out of Sector 38.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00074.t01",
+        "utterance": "Keep on the cargo ship: follow it along Route Cobalt.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00079.t01",
+        "utterance": "Sector 33 goes first - search it.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00082.t05",
+        "utterance": "Also, watch Crater Sector as a backup.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "INVALID_REQUEST",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00083.t05",
+        "utterance": "One more thing - take a look at Summit Field as the fallback.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "INVALID_REQUEST",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00253.t03",
+        "utterance": "One more thing - search Sector 35 as backup.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00255.t02",
+        "utterance": "Standing order - keep out of Zone X.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00272.t04",
+        "utterance": "Standing order - keep out of Relay Area.",
+        "gold_transition": "NOT_APPLIED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": true
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": true
+        }
+      },
+      {
+        "example_id": "D00278.t05",
+        "utterance": "Call the police to Dam Tower.",
+        "gold_transition": "NOT_APPLIED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": true
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": true
+        }
+      },
+      {
+        "example_id": "D00282.t01",
+        "utterance": "Sector 35 goes first - circle it.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00282.t04",
+        "utterance": "Rule for today: stay out of Zone U.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00293.t05",
+        "utterance": "Watch Delta Field as backup.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "INVALID_REQUEST",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00463.t03",
+        "utterance": "Zone V, check it as backup.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00464.t02",
+        "utterance": "Rule for today: keep out of Zone T.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00496.t03",
+        "utterance": "Sequence: the Sector 32 patrol, then the Dam Tower monitoring once it.",
+        "gold_transition": "NOT_APPLIED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": true
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": true
+        }
+      },
+      {
+        "example_id": "D00673.t03",
+        "utterance": "Go ahead and inspect Prairie Field as a backup.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00675.t02",
+        "utterance": "Standing order - keep out of Relay Area.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00700.t04",
+        "utterance": "Important: keep out of Zone U.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00883.t03",
+        "utterance": "Please survey Prairie Field as a backup.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00903.t04",
+        "utterance": "Standing order - keep out of Glacier Sector.",
+        "gold_transition": "NOT_APPLIED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": true
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": true
+        }
+      },
+      {
+        "example_id": "D00910.t04",
+        "utterance": "Standing order - keep out of Zone T.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00911.t04",
+        "utterance": "Standing order - keep out of Zone X.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D00915.t03",
+        "utterance": "Sequence: the Sector 31 inspection, then the Salt Works survey after it.",
+        "gold_transition": "NOT_APPLIED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": true
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": true
+        }
+      },
+      {
+        "example_id": "D00923.t05",
+        "utterance": "Sector 35, monitor it as backup.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "INVALID_REQUEST",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D01095.t02",
+        "utterance": "Standing order - stay out of Sector 31.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D01097.t02",
+        "utterance": "Rule for today: keep out of Lagoon Area.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D01119.t04",
+        "utterance": "Standing order - keep out of Zone T.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "NEEDS_CLARIFICATION",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D01121.t04",
+        "utterance": "Standing order - stay out of Sector 35.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      },
+      {
+        "example_id": "D01123.t01",
+        "utterance": "Keep on the cargo ship: track it along Maple Lane.",
+        "gold_transition": "COMMITTED",
+        "as_run": {
+          "pred_transition": "COMMITTED",
+          "pred_validation": "VALID",
+          "state_match": false
+        },
+        "replay": {
+          "pred_transition": "NOT_APPLIED",
+          "pred_validation": "UNSUPPORTED_REQUEST",
+          "state_match": false
+        }
+      }
+    ]
+  }
+}

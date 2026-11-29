@@ -1,0 +1,615 @@
+{
+  "$defs": {
+    "Constraint": {
+      "additionalProperties": false,
+      "description": "A restriction on mission execution. ``status=overridden`` records an explicit OVERRIDE.",
+      "properties": {
+        "constraint_id": {
+          "minLength": 1,
+          "title": "Constraint Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ConstraintKind"
+        },
+        "parameters": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": "versioned extension point; primitive values only",
+          "title": "Parameters",
+          "type": "object"
+        },
+        "status": {
+          "$ref": "#/$defs/ConstraintStatus",
+          "default": "active"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "entity_id of a SpatialEntity",
+          "title": "Target"
+        }
+      },
+      "required": [
+        "constraint_id",
+        "kind"
+      ],
+      "title": "Constraint",
+      "type": "object"
+    },
+    "ConstraintKind": {
+      "description": "Restrictions on how the mission may be executed.",
+      "enum": [
+        "avoid_zone",
+        "stay_within",
+        "altitude_limit",
+        "speed_limit",
+        "no_fly_window",
+        "keep_distance",
+        "max_duration"
+      ],
+      "title": "ConstraintKind",
+      "type": "string"
+    },
+    "ConstraintStatus": {
+      "description": "Lifecycle of a constraint (DEC-009 R2). ``overridden`` = explicit OVERRIDE applied.",
+      "enum": [
+        "active",
+        "overridden",
+        "cancelled"
+      ],
+      "title": "ConstraintStatus",
+      "type": "string"
+    },
+    "Dependency": {
+      "additionalProperties": false,
+      "description": "``successor`` may start only after ``predecessor``.",
+      "properties": {
+        "dependency_id": {
+          "minLength": 1,
+          "title": "Dependency Id",
+          "type": "string"
+        },
+        "predecessor_task_id": {
+          "minLength": 1,
+          "title": "Predecessor Task Id",
+          "type": "string"
+        },
+        "successor_task_id": {
+          "minLength": 1,
+          "title": "Successor Task Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dependency_id",
+        "predecessor_task_id",
+        "successor_task_id"
+      ],
+      "title": "Dependency",
+      "type": "object"
+    },
+    "Resource": {
+      "additionalProperties": false,
+      "description": "A symbolic resource. ``assigned_task_ids`` = operator-stated assignments, not allocation.",
+      "properties": {
+        "assigned_task_ids": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Assigned Task Ids",
+          "type": "array"
+        },
+        "capabilities": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Capabilities",
+          "type": "array"
+        },
+        "kind": {
+          "$ref": "#/$defs/ResourceKind"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "resource_id": {
+          "minLength": 1,
+          "title": "Resource Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "resource_id",
+        "kind",
+        "name"
+      ],
+      "title": "Resource",
+      "type": "object"
+    },
+    "ResourceKind": {
+      "description": "Symbolic resource kinds. Allocation is a Phase 3 concern.",
+      "enum": [
+        "uav",
+        "sensor",
+        "payload"
+      ],
+      "title": "ResourceKind",
+      "type": "string"
+    },
+    "SpatialEntity": {
+      "additionalProperties": false,
+      "description": "A named, symbolic spatial referent (zone, route, ...). No coordinates.",
+      "properties": {
+        "aliases": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "attributes": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": "versioned extension point; primitive values only",
+          "title": "Attributes",
+          "type": "object"
+        },
+        "entity_id": {
+          "minLength": 1,
+          "title": "Entity Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/SpatialKind"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entity_id",
+        "kind",
+        "name"
+      ],
+      "title": "SpatialEntity",
+      "type": "object"
+    },
+    "SpatialKind": {
+      "description": "Symbolic spatial entity kinds (DEC-004). No geometry in Phase 1.",
+      "enum": [
+        "zone",
+        "route",
+        "waypoint",
+        "structure",
+        "area"
+      ],
+      "title": "SpatialKind",
+      "type": "string"
+    },
+    "SpatialRelation": {
+      "additionalProperties": false,
+      "description": "A symbolic relation between two spatial entities.",
+      "properties": {
+        "object_id": {
+          "minLength": 1,
+          "title": "Object Id",
+          "type": "string"
+        },
+        "relation": {
+          "$ref": "#/$defs/SpatialRelationKind"
+        },
+        "subject_id": {
+          "minLength": 1,
+          "title": "Subject Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "subject_id",
+        "relation",
+        "object_id"
+      ],
+      "title": "SpatialRelation",
+      "type": "object"
+    },
+    "SpatialRelationKind": {
+      "description": "Symbolic relations between spatial entities.",
+      "enum": [
+        "north_of",
+        "south_of",
+        "east_of",
+        "west_of",
+        "adjacent_to",
+        "inside",
+        "contains",
+        "near"
+      ],
+      "title": "SpatialRelationKind",
+      "type": "string"
+    },
+    "StateMetadata": {
+      "additionalProperties": false,
+      "description": "Informational provenance pointers. Consumers may ignore this block entirely.",
+      "properties": {
+        "previous_state_version": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Previous State Version"
+        },
+        "source_turn_id": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Turn Id"
+        }
+      },
+      "title": "StateMetadata",
+      "type": "object"
+    },
+    "Task": {
+      "additionalProperties": false,
+      "description": "A mission task.\n\n``priority`` is a rank: 1 = highest; ``None`` = unranked. Equal ranks are\nrepresentable (operator intent is recorded faithfully, DEC-013); tie\nhandling is validation/policy logic, not a contract invariant. Backups\n(``role=backup``) are the only representation of fallbacks (DEC-009 R6).\n``REMOVE`` sets ``status=cancelled``; the task persists for audit and is\nnever reactivated (DEC-009 R7).",
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/TaskAction"
+        },
+        "parameters": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": "versioned extension point; primitive values only",
+          "title": "Parameters",
+          "type": "object"
+        },
+        "priority": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Priority"
+        },
+        "role": {
+          "$ref": "#/$defs/TaskRole",
+          "default": "primary"
+        },
+        "status": {
+          "$ref": "#/$defs/TaskStatus",
+          "default": "active"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "entity_id of a SpatialEntity",
+          "title": "Target"
+        },
+        "task_id": {
+          "minLength": 1,
+          "title": "Task Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id",
+        "action"
+      ],
+      "title": "Task",
+      "type": "object"
+    },
+    "TaskAction": {
+      "description": "What a task does to its target.",
+      "enum": [
+        "survey",
+        "inspect",
+        "patrol",
+        "monitor",
+        "search",
+        "track",
+        "deliver",
+        "hold",
+        "return_to_base",
+        "traverse"
+      ],
+      "title": "TaskAction",
+      "type": "string"
+    },
+    "TaskRole": {
+      "description": "Primary vs. backup/fallback role, orthogonal to status (DEC-009 R6).",
+      "enum": [
+        "primary",
+        "backup"
+      ],
+      "title": "TaskRole",
+      "type": "string"
+    },
+    "TaskStatus": {
+      "description": "Lifecycle of a task. ``REMOVE`` sets ``cancelled``; cancelled tasks persist for audit.",
+      "enum": [
+        "active",
+        "cancelled",
+        "completed"
+      ],
+      "title": "TaskStatus",
+      "type": "string"
+    },
+    "TemporalConstraint": {
+      "additionalProperties": false,
+      "description": "A time window attached to a task or constraint (DEC-009 R3).\n\nMission time origin is ``t = 0`` at mission start. Relative reasoning never\ndepends on wall-clock time. Exactly one anchor system is used:\n\n* relative: ``start_s`` and/or ``end_s`` (seconds from mission start)\n* absolute: ``absolute_start`` and/or ``absolute_end`` (timezone-aware)\n\n``duration_s`` is a length, usable with either anchor system or alone\n(an unanchored bound). The terminating boundary is described by at most\none of ``end_s`` / ``absolute_end`` / ``duration_s``.",
+      "properties": {
+        "absolute_end": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Absolute End"
+        },
+        "absolute_start": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Absolute Start"
+        },
+        "duration_s": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Duration S"
+        },
+        "end_s": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End S"
+        },
+        "start_s": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start S"
+        },
+        "subject_id": {
+          "description": "task_id or constraint_id",
+          "minLength": 1,
+          "title": "Subject Id",
+          "type": "string"
+        },
+        "temporal_id": {
+          "minLength": 1,
+          "title": "Temporal Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "temporal_id",
+        "subject_id"
+      ],
+      "title": "TemporalConstraint",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Versioned, immutable mission state (``mission-state/v1``).",
+  "properties": {
+    "constraints": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Constraint"
+      },
+      "title": "Constraints",
+      "type": "array"
+    },
+    "dependencies": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Dependency"
+      },
+      "title": "Dependencies",
+      "type": "array"
+    },
+    "metadata": {
+      "$ref": "#/$defs/StateMetadata"
+    },
+    "mission_id": {
+      "minLength": 1,
+      "title": "Mission Id",
+      "type": "string"
+    },
+    "objective": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "informational only, never authoritative",
+      "title": "Objective"
+    },
+    "resources": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Resource"
+      },
+      "title": "Resources",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "mission-state/v1",
+      "default": "mission-state/v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "spatial_entities": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/SpatialEntity"
+      },
+      "title": "Spatial Entities",
+      "type": "array"
+    },
+    "spatial_relations": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/SpatialRelation"
+      },
+      "title": "Spatial Relations",
+      "type": "array"
+    },
+    "state_version": {
+      "description": "0 = empty initial state",
+      "minimum": 0,
+      "title": "State Version",
+      "type": "integer"
+    },
+    "tasks": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Task"
+      },
+      "title": "Tasks",
+      "type": "array"
+    },
+    "temporal_constraints": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/TemporalConstraint"
+      },
+      "title": "Temporal Constraints",
+      "type": "array"
+    }
+  },
+  "required": [
+    "mission_id",
+    "state_version"
+  ],
+  "title": "MissionState",
+  "type": "object"
+}

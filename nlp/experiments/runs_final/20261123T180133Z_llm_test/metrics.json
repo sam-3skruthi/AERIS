@@ -1,0 +1,361 @@
+{
+  "turns": 283,
+  "structured_output_validity (turn interpreted without ParserError)": 0.9894,
+  "operation_accuracy": 0.8975,
+  "validation_outcome_accuracy": 0.6113,
+  "request_payload_exact_match (parameter extraction)": 0.3816,
+  "reference_resolution_accuracy": 0.4857,
+  "reference_turns": 105,
+  "mission_state_exact_match": 0.53,
+  "transition_outcome_accuracy": 0.6749,
+  "conflict_detection_micro": {
+    "precision": 0.3571,
+    "recall": 0.3571,
+    "f1": 0.3571,
+    "tp": 15,
+    "fp": 27,
+    "fn": 27
+  },
+  "conflict_detection_macro_f1": 0.3914,
+  "conflict_per_class": {
+    "constraint_conflict": {
+      "precision": 1.0,
+      "recall": 0.5556,
+      "f1": 0.7143,
+      "tp": 5,
+      "fp": 0,
+      "fn": 4
+    },
+    "dependency_conflict": {
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6667,
+      "tp": 3,
+      "fp": 0,
+      "fn": 3
+    },
+    "priority_conflict": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 3
+    },
+    "reference_conflict": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "tp": 0,
+      "fp": 22,
+      "fn": 6
+    },
+    "resource_conflict": {
+      "precision": 0.6,
+      "recall": 1.0,
+      "f1": 0.75,
+      "tp": 3,
+      "fp": 2,
+      "fn": 0
+    },
+    "spatial_conflict": {
+      "precision": 1.0,
+      "recall": 0.3333,
+      "f1": 0.5,
+      "tp": 1,
+      "fp": 0,
+      "fn": 2
+    },
+    "task_conflict": {
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5,
+      "tp": 3,
+      "fp": 3,
+      "fn": 3
+    },
+    "temporal_conflict": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "tp": 0,
+      "fp": 0,
+      "fn": 6
+    }
+  },
+  "clarification": {
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "tp": 0,
+    "fp": 30,
+    "fn": 6
+  },
+  "unsupported_detection": {
+    "precision": 0.0548,
+    "recall": 0.6667,
+    "f1": 0.1013,
+    "tp": 4,
+    "fp": 69,
+    "fn": 2
+  },
+  "invalid_request_detection": {
+    "precision": 0.75,
+    "recall": 0.4167,
+    "f1": 0.5357,
+    "tp": 15,
+    "fp": 5,
+    "fn": 21
+  },
+  "unsafe_commit_rate (committed while gold=NOT_APPLIED)": 0.0417,
+  "unsafe_commits": 2,
+  "gold_not_applied_turns": 48,
+  "wrong_commit_rate (committed state != gold state)": 0.3333,
+  "wrong_commits": 46,
+  "false_rejection_rate (gold COMMITTED, not committed)": 0.3901,
+  "llm_attempts": {
+    "turns_with_attempts": 283,
+    "total_attempts": 286,
+    "turns_with_retry": 3
+  },
+  "latency_ms_median": 12996.91,
+  "latency_ms_p95": 18147.31,
+  "error_types": {
+    "SchemaViolationError": 3
+  },
+  "by_category": {
+    "alias": {
+      "n": 3,
+      "parsed_rate": 1.0,
+      "operation_acc": 1.0,
+      "outcome_acc": 1.0,
+      "state_exact_match": 1.0
+    },
+    "ambiguity": {
+      "n": 6,
+      "parsed_rate": 1.0,
+      "operation_acc": 1.0,
+      "outcome_acc": 0.0,
+      "state_exact_match": 1.0
+    },
+    "clarification_continuation": {
+      "n": 6,
+      "parsed_rate": 1.0,
+      "operation_acc": 0.3333,
+      "outcome_acc": 0.5,
+      "state_exact_match": 0.0
+    },
+    "clarify": {
+      "n": 12,
+      "parsed_rate": 1.0,
+      "operation_acc": 0.6667,
+      "outcome_acc": 0.25,
+      "state_exact_match": 0.5
+    },
+    "compound": {
+      "n": 21,
+      "parsed_rate": 1.0,
+      "operation_acc": 0.8571,
+      "outcome_acc": 0.8095,
+      "state_exact_match": 0.1429
+    },
+    "conflicting_constraint": {
+      "n": 36,
+      "parsed_rate": 0.9722,
+      "operation_acc": 0.7222,
+      "outcome_acc": 0.4167,
+      "state_exact_match": 0.9444
+    },
+    "constraint": {
+      "n": 9,
+      "parsed_rate": 1.0,
+      "operation_acc": 1.0,
+      "outcome_acc": 0.2222,
+      "state_exact_match": 0.1111
+    },
+    "coreference": {
+      "n": 45,
+      "parsed_rate": 1.0,
+      "operation_acc": 0.7778,
+      "outcome_acc": 0.4222,
+      "state_exact_match": 0.4667
+    },
+    "dependency": {
+      "n": 9,
+      "parsed_rate": 1.0,
+      "operation_acc": 0.5556,
+      "outcome_acc": 0.1111,
+      "state_exact_match": 0.7778
+    },
+    "entity_declaration": {
+      "n": 6,
+      "parsed_rate": 1.0,
+      "operation_acc": 1.0,
+      "outcome_acc": 0.0,
+      "state_exact_match": 0.0
+    },
+    "long_dialogue": {
+      "n": 15,
+      "parsed_rate": 1.0,
+      "operation_acc": 1.0,
+      "outcome_acc": 0.8667,
+      "state_exact_match": 0.8667
+    },
+    "modify": {
+      "n": 57,
+      "parsed_rate": 1.0,
+      "operation_acc": 0.8947,
+      "outcome_acc": 0.5088,
+      "state_exact_match": 0.4737
+    },
+    "no_op": {
+      "n": 9,
+      "parsed_rate": 0.8889,
+      "operation_acc": 0.8889,
+      "outcome_acc": 0.8889,
+      "state_exact_match": 1.0
+    },
+    "ood_lexical": {
+      "n": 97,
+      "parsed_rate": 0.9897,
+      "operation_acc": 0.8866,
+      "outcome_acc": 0.5773,
+      "state_exact_match": 0.4948
+    },
+    "ood_pattern": {
+      "n": 141,
+      "parsed_rate": 0.9787,
+      "operation_acc": 0.9078,
+      "outcome_acc": 0.5816,
+      "state_exact_match": 0.5106
+    },
+    "override": {
+      "n": 6,
+      "parsed_rate": 1.0,
+      "operation_acc": 0.8333,
+      "outcome_acc": 0.6667,
+      "state_exact_match": 0.6667
+    },
+    "priority_update": {
+      "n": 60,
+      "parsed_rate": 1.0,
+      "operation_acc": 0.8667,
+      "outcome_acc": 0.7,
+      "state_exact_match": 0.4667
+    },
+    "remove": {
+      "n": 18,
+      "parsed_rate": 1.0,
+      "operation_acc": 1.0,
+      "outcome_acc": 1.0,
+      "state_exact_match": 1.0
+    },
+    "resource": {
+      "n": 6,
+      "parsed_rate": 1.0,
+      "operation_acc": 1.0,
+      "outcome_acc": 0.5,
+      "state_exact_match": 0.5
+    },
+    "simple_add": {
+      "n": 127,
+      "parsed_rate": 1.0,
+      "operation_acc": 0.9764,
+      "outcome_acc": 0.7165,
+      "state_exact_match": 0.378
+    },
+    "spatial_reference": {
+      "n": 21,
+      "parsed_rate": 0.9048,
+      "operation_acc": 0.7619,
+      "outcome_acc": 0.2381,
+      "state_exact_match": 0.5714
+    },
+    "temporal_reference": {
+      "n": 27,
+      "parsed_rate": 1.0,
+      "operation_acc": 0.8148,
+      "outcome_acc": 0.3333,
+      "state_exact_match": 0.4444
+    },
+    "unsupported": {
+      "n": 6,
+      "parsed_rate": 1.0,
+      "operation_acc": 0.8333,
+      "outcome_acc": 0.6667,
+      "state_exact_match": 1.0
+    }
+  },
+  "by_hard_set": {
+    "hard_clarification_continuation": {
+      "n": 6,
+      "parsed_rate": 1.0,
+      "operation_acc": 0.3333,
+      "outcome_acc": 0.5,
+      "state_exact_match": 0.0
+    },
+    "hard_compound": {
+      "n": 21,
+      "parsed_rate": 1.0,
+      "operation_acc": 0.8571,
+      "outcome_acc": 0.8095,
+      "state_exact_match": 0.1429
+    },
+    "hard_contradiction": {
+      "n": 36,
+      "parsed_rate": 0.9722,
+      "operation_acc": 0.7222,
+      "outcome_acc": 0.4167,
+      "state_exact_match": 0.9444
+    },
+    "hard_coreference_ambiguity": {
+      "n": 6,
+      "parsed_rate": 1.0,
+      "operation_acc": 1.0,
+      "outcome_acc": 0.0,
+      "state_exact_match": 1.0
+    },
+    "hard_long_context": {
+      "n": 15,
+      "parsed_rate": 1.0,
+      "operation_acc": 1.0,
+      "outcome_acc": 0.8667,
+      "state_exact_match": 0.8667
+    },
+    "hard_priority": {
+      "n": 60,
+      "parsed_rate": 1.0,
+      "operation_acc": 0.8667,
+      "outcome_acc": 0.7,
+      "state_exact_match": 0.4667
+    },
+    "hard_temporal": {
+      "n": 27,
+      "parsed_rate": 1.0,
+      "operation_acc": 0.8148,
+      "outcome_acc": 0.3333,
+      "state_exact_match": 0.4444
+    },
+    "hard_unseen_lexical": {
+      "n": 97,
+      "parsed_rate": 0.9897,
+      "operation_acc": 0.8866,
+      "outcome_acc": 0.5773,
+      "state_exact_match": 0.4948
+    },
+    "hard_unseen_pattern": {
+      "n": 141,
+      "parsed_rate": 0.9787,
+      "operation_acc": 0.9078,
+      "outcome_acc": 0.5816,
+      "state_exact_match": 0.5106
+    },
+    "hard_unsupported": {
+      "n": 6,
+      "parsed_rate": 1.0,
+      "operation_acc": 0.8333,
+      "outcome_acc": 0.6667,
+      "state_exact_match": 1.0
+    }
+  }
+}

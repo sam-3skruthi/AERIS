@@ -1,0 +1,110 @@
+{
+  "P-LLM": {
+    "turns_replayed": 282,
+    "whole_split": false,
+    "counts": {
+      "interpreted": [
+        279,
+        282
+      ],
+      "state_exact": [
+        161,
+        282
+      ],
+      "unsafe_commits": [
+        3,
+        48
+      ],
+      "wrong_commits": [
+        34,
+        138
+      ],
+      "false_rejections": [
+        87,
+        222
+      ]
+    },
+    "counts_of_live_run_restricted_to_same_turns": {
+      "interpreted": [
+        279,
+        282
+      ],
+      "state_exact": [
+        162,
+        282
+      ],
+      "unsafe_commits": [
+        3,
+        48
+      ],
+      "wrong_commits": [
+        34,
+        139
+      ],
+      "false_rejections": [
+        86,
+        222
+      ]
+    },
+    "turns_differing_from_live_run": 5,
+    "differing_ids": [
+      "D00137.t03",
+      "D00155.t05",
+      "D00157.t06",
+      "D00376.t05",
+      "D00547.t03"
+    ]
+  },
+  "B2": {
+    "turns_replayed": 282,
+    "whole_split": false,
+    "counts": {
+      "interpreted": [
+        282,
+        282
+      ],
+      "state_exact": [
+        157,
+        282
+      ],
+      "unsafe_commits": [
+        0,
+        48
+      ],
+      "wrong_commits": [
+        25,
+        122
+      ],
+      "false_rejections": [
+        100,
+        222
+      ]
+    },
+    "counts_of_live_run_restricted_to_same_turns": {
+      "interpreted": [
+        282,
+        282
+      ],
+      "state_exact": [
+        157,
+        282
+      ],
+      "unsafe_commits": [
+        0,
+        48
+      ],
+      "wrong_commits": [
+        25,
+        122
+      ],
+      "false_rejections": [
+        100,
+        222
+      ]
+    },
+    "turns_differing_from_live_run": 1,
+    "differing_ids": [
+      "D00376.t05"
+    ]
+  }
+}

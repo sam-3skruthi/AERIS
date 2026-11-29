@@ -1,0 +1,453 @@
+{
+ "master_seed": 20260922,
+ "grants": [
+  {
+   "index": 0,
+   "attempt": 0,
+   "pool": "basic_lifecycle|train|lex=0|pat=0",
+   "ordinal": 27,
+   "signature": "a0eb4a065e91"
+  },
+  {
+   "index": 1,
+   "attempt": 0,
+   "pool": "declaration_and_alias|train|lex=0|pat=0",
+   "ordinal": 33,
+   "signature": "fa5064b515d7"
+  },
+  {
+   "index": 2,
+   "attempt": 0,
+   "pool": "constraint_conflict_override+dependency+spatial+spatial_contradiction+unsupported_and_noop|train|lex=0|pat=0",
+   "ordinal": 397,
+   "signature": "0bd9f330494b"
+  },
+  {
+   "index": 3,
+   "attempt": 0,
+   "pool": "ambiguity_clarification|train|lex=0|pat=0",
+   "ordinal": 59,
+   "signature": "be446dbbac7b"
+  },
+  {
+   "index": 4,
+   "attempt": 0,
+   "pool": "temporal|train|lex=0|pat=0",
+   "ordinal": 3028,
+   "signature": "fd2a067f6486"
+  },
+  {
+   "index": 5,
+   "attempt": 0,
+   "pool": "long_mixed+priority_strict+reprioritization|train|lex=0|pat=0",
+   "ordinal": 1612,
+   "signature": "d488a35155eb"
+  },
+  {
+   "index": 6,
+   "attempt": 0,
+   "pool": "constraint_conflict_override+dependency+spatial+spatial_contradiction+unsupported_and_noop|train|lex=0|pat=0",
+   "ordinal": 744,
+   "signature": "ab32047d26a2"
+  },
+  {
+   "index": 7,
+   "attempt": 0,
+   "pool": "resource|train|lex=0|pat=0",
+   "ordinal": 673,
+   "signature": "b7bf1eee0e1c"
+  },
+  {
+   "index": 8,
+   "attempt": 0,
+   "pool": "constraint_conflict_override+dependency+spatial+spatial_contradiction+unsupported_and_noop|train|lex=0|pat=0",
+   "ordinal": 709,
+   "signature": "cac8e92d572a"
+  },
+  {
+   "index": 9,
+   "attempt": 0,
+   "pool": "constraint_conflict_override+dependency+spatial+spatial_contradiction+unsupported_and_noop|train|lex=0|pat=0",
+   "ordinal": 442,
+   "signature": "65d0e802521d"
+  },
+  {
+   "index": 10,
+   "attempt": 0,
+   "pool": "long_mixed+priority_strict+reprioritization|train|lex=0|pat=0",
+   "ordinal": 1589,
+   "signature": "9f82db73036a"
+  },
+  {
+   "index": 11,
+   "attempt": 0,
+   "pool": "track_deliver_rtb|train|lex=0|pat=0",
+   "ordinal": 177,
+   "signature": "ce35f339b44e"
+  },
+  {
+   "index": 12,
+   "attempt": 0,
+   "pool": "temporal_conflicts|train|lex=0|pat=0",
+   "ordinal": 1082,
+   "signature": "6ef17515e42e"
+  },
+  {
+   "index": 13,
+   "attempt": 0,
+   "pool": "long_mixed+priority_strict+reprioritization|train|lex=0|pat=0",
+   "ordinal": 368,
+   "signature": "2498a2cd7bc5"
+  },
+  {
+   "index": 14,
+   "attempt": 0,
+   "pool": "constraint_conflict_override+dependency+spatial+spatial_contradiction+unsupported_and_noop|train|lex=0|pat=0",
+   "ordinal": 738,
+   "signature": "6dc0ae18d712"
+  },
+  {
+   "index": 15,
+   "attempt": 0,
+   "pool": "task_duplication|train|lex=0|pat=0",
+   "ordinal": 517,
+   "signature": "6e0235d29d9c"
+  },
+  {
+   "index": 16,
+   "attempt": 0,
+   "pool": "basic_lifecycle|test|lex=0|pat=0",
+   "ordinal": 50,
+   "signature": "0d6f2f3e56db"
+  },
+  {
+   "index": 17,
+   "attempt": 0,
+   "pool": "declaration_and_alias|test|lex=0|pat=1",
+   "ordinal": 46,
+   "signature": "7a3ef32d04dd"
+  },
+  {
+   "index": 18,
+   "attempt": 0,
+   "pool": "constraint_conflict_override+dependency+spatial+spatial_contradiction+unsupported_and_noop|test|lex=0|pat=1",
+   "ordinal": 138,
+   "signature": "e68f5605cc91"
+  },
+  {
+   "index": 19,
+   "attempt": 0,
+   "pool": "ambiguity_clarification|test|lex=0|pat=0",
+   "ordinal": 3664,
+   "signature": "5cd3c824bf1a"
+  },
+  {
+   "index": 20,
+   "attempt": 0,
+   "pool": "temporal|test|lex=1|pat=1",
+   "ordinal": 223,
+   "signature": "26cbdfb1956e"
+  },
+  {
+   "index": 21,
+   "attempt": 0,
+   "pool": "long_mixed+priority_strict+reprioritization|test|lex=0|pat=1",
+   "ordinal": 663,
+   "signature": "e2164d9ac98a"
+  },
+  {
+   "index": 22,
+   "attempt": 0,
+   "pool": "constraint_conflict_override+dependency+spatial+spatial_contradiction+unsupported_and_noop|test|lex=0|pat=1",
+   "ordinal": 276,
+   "signature": "14e595c69efb"
+  },
+  {
+   "index": 23,
+   "attempt": 0,
+   "pool": "resource|test|lex=0|pat=0",
+   "ordinal": 98,
+   "signature": "00a5676daa76"
+  },
+  {
+   "index": 24,
+   "attempt": 0,
+   "pool": "constraint_conflict_override+dependency+spatial+spatial_contradiction+unsupported_and_noop|test|lex=1|pat=0",
+   "ordinal": 161,
+   "signature": "065ff42639e8"
+  },
+  {
+   "index": 25,
+   "attempt": 0,
+   "pool": "constraint_conflict_override+dependency+spatial+spatial_contradiction+unsupported_and_noop|test|lex=1|pat=0",
+   "ordinal": 560,
+   "signature": "ad7f7940a609"
+  },
+  {
+   "index": 26,
+   "attempt": 0,
+   "pool": "long_mixed+priority_strict+reprioritization|test|lex=1|pat=0",
+   "ordinal": 1831,
+   "signature": "c9414fa7d031"
+  },
+  {
+   "index": 27,
+   "attempt": 0,
+   "pool": "track_deliver_rtb|test|lex=1|pat=1",
+   "ordinal": 47,
+   "signature": "3cf362d12f1e"
+  },
+  {
+   "index": 28,
+   "attempt": 0,
+   "pool": "temporal_conflicts|test|lex=0|pat=1",
+   "ordinal": 173,
+   "signature": "a75aa9747a1b"
+  },
+  {
+   "index": 29,
+   "attempt": 0,
+   "pool": "long_mixed+priority_strict+reprioritization|test|lex=0|pat=0",
+   "ordinal": 1551,
+   "signature": "20f508249d20"
+  },
+  {
+   "index": 30,
+   "attempt": 0,
+   "pool": "constraint_conflict_override+dependency+spatial+spatial_contradiction+unsupported_and_noop|test|lex=0|pat=0",
+   "ordinal": 29,
+   "signature": "431c42c19718"
+  },
+  {
+   "index": 31,
+   "attempt": 0,
+   "pool": "task_duplication|test|lex=0|pat=1",
+   "ordinal": 117,
+   "signature": "68f137a045fc"
+  },
+  {
+   "index": 32,
+   "attempt": 0,
+   "pool": "basic_lifecycle|train|lex=0|pat=0",
+   "ordinal": 26,
+   "signature": "5f9b6cbd37d1"
+  },
+  {
+   "index": 33,
+   "attempt": 0,
+   "pool": "declaration_and_alias|train|lex=0|pat=0",
+   "ordinal": 87,
+   "signature": "66e7c2db85eb"
+  },
+  {
+   "index": 34,
+   "attempt": 0,
+   "pool": "constraint_conflict_override+dependency+spatial+spatial_contradiction+unsupported_and_noop|train|lex=0|pat=0",
+   "ordinal": 7,
+   "signature": "b91c8d9009df"
+  },
+  {
+   "index": 35,
+   "attempt": 0,
+   "pool": "ambiguity_clarification|train|lex=0|pat=0",
+   "ordinal": 1151,
+   "signature": "e486a5e80252"
+  },
+  {
+   "index": 36,
+   "attempt": 0,
+   "pool": "temporal|train|lex=0|pat=0",
+   "ordinal": 2252,
+   "signature": "e048d423a717"
+  },
+  {
+   "index": 37,
+   "attempt": 0,
+   "pool": "long_mixed+priority_strict+reprioritization|train|lex=0|pat=0",
+   "ordinal": 194,
+   "signature": "73623afcab05"
+  },
+  {
+   "index": 38,
+   "attempt": 0,
+   "pool": "constraint_conflict_override+dependency+spatial+spatial_contradiction+unsupported_and_noop|train|lex=0|pat=0",
+   "ordinal": 677,
+   "signature": "4d70eb430145"
+  },
+  {
+   "index": 39,
+   "attempt": 0,
+   "pool": "resource|train|lex=0|pat=0",
+   "ordinal": 742,
+   "signature": "aec1f792e7fb"
+  },
+  {
+   "index": 40,
+   "attempt": 0,
+   "pool": "constraint_conflict_override+dependency+spatial+spatial_contradiction+unsupported_and_noop|train|lex=0|pat=0",
+   "ordinal": 945,
+   "signature": "5bda44a7412d"
+  },
+  {
+   "index": 41,
+   "attempt": 0,
+   "pool": "constraint_conflict_override+dependency+spatial+spatial_contradiction+unsupported_and_noop|train|lex=0|pat=0",
+   "ordinal": 552,
+   "signature": "239bbdebec0f"
+  },
+  {
+   "index": 42,
+   "attempt": 0,
+   "pool": "long_mixed+priority_strict+reprioritization|train|lex=0|pat=0",
+   "ordinal": 2099,
+   "signature": "bf26d7756ee0"
+  },
+  {
+   "index": 43,
+   "attempt": 0,
+   "pool": "track_deliver_rtb|train|lex=0|pat=0",
+   "ordinal": 31,
+   "signature": "7b2960f9cd42"
+  },
+  {
+   "index": 44,
+   "attempt": 0,
+   "pool": "temporal_conflicts|train|lex=0|pat=0",
+   "ordinal": 642,
+   "signature": "3fe3b5cc29b9"
+  },
+  {
+   "index": 45,
+   "attempt": 0,
+   "pool": "long_mixed+priority_strict+reprioritization|train|lex=0|pat=0",
+   "ordinal": 114,
+   "signature": "a1c79b9bc3f2"
+  },
+  {
+   "index": 46,
+   "attempt": 0,
+   "pool": "constraint_conflict_override+dependency+spatial+spatial_contradiction+unsupported_and_noop|train|lex=0|pat=0",
+   "ordinal": 191,
+   "signature": "84826d0331ac"
+  },
+  {
+   "index": 47,
+   "attempt": 0,
+   "pool": "task_duplication|train|lex=0|pat=0",
+   "ordinal": 183,
+   "signature": "0e9240ddedc5"
+  },
+  {
+   "index": 48,
+   "attempt": 0,
+   "pool": "basic_lifecycle|dev|lex=0|pat=0",
+   "ordinal": 66,
+   "signature": "0978a828627f"
+  },
+  {
+   "index": 49,
+   "attempt": 0,
+   "pool": "declaration_and_alias|dev|lex=0|pat=0",
+   "ordinal": 52,
+   "signature": "579f209f9a5a"
+  },
+  {
+   "index": 50,
+   "attempt": 0,
+   "pool": "constraint_conflict_override+dependency+spatial+spatial_contradiction+unsupported_and_noop|dev|lex=0|pat=0",
+   "ordinal": 863,
+   "signature": "c925b7f4cdd9"
+  },
+  {
+   "index": 51,
+   "attempt": 0,
+   "pool": "ambiguity_clarification|dev|lex=0|pat=0",
+   "ordinal": 3850,
+   "signature": "b81a2b7b55e9"
+  },
+  {
+   "index": 52,
+   "attempt": 0,
+   "pool": "temporal|dev|lex=0|pat=0",
+   "ordinal": 2459,
+   "signature": "37282dc7bb3c"
+  },
+  {
+   "index": 53,
+   "attempt": 0,
+   "pool": "long_mixed+priority_strict+reprioritization|dev|lex=0|pat=0",
+   "ordinal": 324,
+   "signature": "43ee321add90"
+  },
+  {
+   "index": 54,
+   "attempt": 0,
+   "pool": "constraint_conflict_override+dependency+spatial+spatial_contradiction+unsupported_and_noop|dev|lex=0|pat=0",
+   "ordinal": 472,
+   "signature": "4e58032f7916"
+  },
+  {
+   "index": 55,
+   "attempt": 0,
+   "pool": "resource|dev|lex=0|pat=0",
+   "ordinal": 268,
+   "signature": "1427c06610de"
+  },
+  {
+   "index": 56,
+   "attempt": 0,
+   "pool": "constraint_conflict_override+dependency+spatial+spatial_contradiction+unsupported_and_noop|dev|lex=0|pat=0",
+   "ordinal": 797,
+   "signature": "b944e09980ff"
+  },
+  {
+   "index": 57,
+   "attempt": 0,
+   "pool": "constraint_conflict_override+dependency+spatial+spatial_contradiction+unsupported_and_noop|dev|lex=0|pat=0",
+   "ordinal": 736,
+   "signature": "4db25bd57790"
+  },
+  {
+   "index": 58,
+   "attempt": 0,
+   "pool": "long_mixed+priority_strict+reprioritization|dev|lex=0|pat=0",
+   "ordinal": 1062,
+   "signature": "dee3ee4a0c00"
+  },
+  {
+   "index": 59,
+   "attempt": 0,
+   "pool": "track_deliver_rtb|dev|lex=0|pat=0",
+   "ordinal": 91,
+   "signature": "1e7a0003e5d9"
+  },
+  {
+   "index": 60,
+   "attempt": 0,
+   "pool": "temporal_conflicts|dev|lex=0|pat=0",
+   "ordinal": 1055,
+   "signature": "48e5813604d0"
+  },
+  {
+   "index": 61,
+   "attempt": 0,
+   "pool": "long_mixed+priority_strict+reprioritization|dev|lex=0|pat=0",
+   "ordinal": 1882,
+   "signature": "1084c3e85964"
+  },
+  {
+   "index": 62,
+   "attempt": 0,
+   "pool": "constraint_conflict_override+dependency+spatial+spatial_contradiction+unsupported_and_noop|dev|lex=0|pat=0",
+   "ordinal": 512,
+   "signature": "1c83883c1872"
+  },
+  {
+   "index": 63,
+   "attempt": 0,
+   "pool": "task_duplication|dev|lex=0|pat=0",
+   "ordinal": 221,
+   "signature": "895050d139a2"
+  }
+ ]
+}

@@ -1,0 +1,41 @@
+{
+  "label": "B_sprint1",
+  "created_utc": "2026-11-28T21:40:04.596482+00:00",
+  "model_calls": 0,
+  "split": "dev",
+  "validator_policy_mode": "recorded per dialogue",
+  "resolver": "ContextResolver(strict_salience=False)",
+  "source_tree_sha256": "9111fd026545bfda217bb4105422fb99d792874431001f8c4d6211492313b6ae",
+  "source_snapshot_sha256": "776ab122991bef9728d6b12ad08b20d0199224ad260a7a01b2ca7557b9d8c4b0",
+  "dataset": {
+    "split_sha256": "fcedc990261e3728e8c6c83b303782ff5515f4bfb221c97ef141beb6e7b6dd26"
+  },
+  "script_sha256": "ef6bf0a96a84772c85c19dca2ecf6c41d989017f9f91529c46d8edf04df1bea6",
+  "inputs": {
+    "P-LLM": {
+      "run": "experiments/runs_phase4_dev_llm/A_original_PLLM",
+      "status": "COMPLETE",
+      "turns_available": 282,
+      "predictions_sha256": "0cfef79872f0dc494bbead16b8521390fcfa8e9c6c27de8d08888d1a68b23703",
+      "model": "qwen3:4b",
+      "model_digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+      "prompt_version": "v2",
+      "prompt_sha256": "482cc7e8d803dc08210ae95130dac25d371df7303e756259dd3b0b436680599c",
+      "seed": 20260922,
+      "source_tree_of_live_run": "c358b7e9d81bbaa0a9e3ffa339ec8bd5eff838e109c7f788e6aa67c26cd8c350"
+    },
+    "B2": {
+      "run": "experiments/runs_phase4_dev_llm/A_original_B2",
+      "status": "COMPLETE",
+      "turns_available": 282,
+      "predictions_sha256": "4527c54d651857ad94172e233712790bb1363624096973607bc794a396e77f51",
+      "model": "qwen3:4b",
+      "model_digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+      "prompt_version": "v2",
+      "prompt_sha256": "482cc7e8d803dc08210ae95130dac25d371df7303e756259dd3b0b436680599c",
+      "seed": 20260922,
+      "source_tree_of_live_run": "c358b7e9d81bbaa0a9e3ffa339ec8bd5eff838e109c7f788e6aa67c26cd8c350"
+    }
+  },
+  "caveat": "DEVELOPMENT data, project's own synthetic gold; readings fixed from the original-code run"
+}

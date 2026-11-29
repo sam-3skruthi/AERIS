@@ -1,0 +1,65 @@
+{
+  "run_id": "20261125T154024Z_llm_test",
+  "status": "COMPLETE",
+  "complete": true,
+  "system": "P-LLM",
+  "system_id": "llm",
+  "split": "test",
+  "subset": "whole split",
+  "intended_turns": 1569,
+  "predictions_recorded": 1569,
+  "unique_example_ids": 1569,
+  "duplicates": 0,
+  "failed_turns_recorded": 12,
+  "turns_with_error": 12,
+  "retry_summary": {
+    "turns_with_attempts_recorded": 1569,
+    "total_attempts": 1588,
+    "turns_with_retry": 19,
+    "schema_failures": 12,
+    "provider_failures": 0
+  },
+  "model": {
+    "name": "qwen3:4b",
+    "digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+    "prompt_version": "v2",
+    "prompt_sha256": "482cc7e8d803dc08210ae95130dac25d371df7303e756259dd3b0b436680599c",
+    "inference": {
+      "model": "qwen3:4b",
+      "host": "http://localhost:11434",
+      "timeout_s": 120.0,
+      "temperature": 0.0,
+      "seed": 20260922,
+      "num_predict": 700,
+      "format": "json_schema(TurnSemantic)",
+      "think": false,
+      "max_attempts": 2
+    }
+  },
+  "code": {
+    "git_commit": "223392005ae37033c0919fa36d304d27f1125d86",
+    "git_dirty_in_src_scripts": false,
+    "git_dirty_files": [],
+    "src_tree_sha256": "e682fdd03abf9b09d671beb1c75bc6e138f2668da83ed97e70c1884f4bd7b0e8",
+    "provenance_level": "KNOWN (git commit + content hash)"
+  },
+  "dataset": {
+    "path": "data/processed/final_v1",
+    "manifest_sha256": "7cc8d854d1e73dba6d4476b5ee282c55e4c87d9c5906066c0c46f5dc972c3d3b",
+    "split_sha256": "f629d4cdf803f0360adbcf21989a07afd9b28c089654d12727f536fc4d470b42",
+    "dialogues_sha256": "3ef08ff11ae70dcc1f03747fe1a0470b0f2fb97b891a39f9f853b6edfc269eef"
+  },
+  "started_utc": "2026-11-25T15:40:24.591423+00:00",
+  "wall_clock_s": 42037.0,
+  "file_hashes": {
+    "STATUS": "a4bccf5c13ef5ff8311e59b34d492bc7072a55298723601a6a9c127053aee8fc",
+    "config.json": "c4b6961111a04b80e90047c20a3d4d4148080b9d7cb77daf850f9183eeb497ef",
+    "metrics.json": "ab3c21f32881ad25177ecc0bdf5b1783d82256f11961b0fabcfb8df08e2afafa",
+    "predictions.jsonl": "65b57e81e5aee1efad92c718ebfda7438409059fd29e6b8ebbad49917c3725ee"
+  },
+  "problems": [],
+  "notes": [
+    "failed (not interpreted) turns present and counted: 12",
+    "turns carrying an error string: 12"
+  ]
+}

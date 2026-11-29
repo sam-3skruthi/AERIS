@@ -1,0 +1,83 @@
+# B1 whole-state baseline: independent verification and matched comparison
+
+Run `20261126T050006Z_b1_wholestate_test` · 48 dialogues · **283 turns** (3 dialogues per family, same subset as the earlier 283-turn analysis) · model qwen3:4b (359d7dd4bcda), temperature 0.0, seed 20260922, num_ctx 8192, num_predict 3000, prompt sha256 b5a9b6574053 (no few-shot) · code commit c3f57c9280 (dirty at start: False; files []) · wall 5507.6 s.
+
+## Completeness and independent re-validation
+
+- expected 283 turns, recorded 283, unique 283; problems: **0**
+- raw outputs truncated at the 4,000-char record cap: 0 (re-validation covers the rest)
+- parsed as JSON: recorded 283, independent 283
+- contract-valid mission-state/v1: recorded 229, independent 229
+- exact state match: recorded 46, independent 46
+- contract violations by first message: {'Value error, task <id> targets unknown entity <id>': 52, 'Value error, constraint <id> targets unknown entity <id>': 2}
+
+## Metrics (Wilson 95% CI)
+
+- structured output validity: 283/283 = 1.000 [0.987, 1.000]
+- invalid-state rate (parsed but violates the contract): 54/283 = 0.191 [0.149, 0.241]
+- state exact match: 46/283 = 0.163 [0.124, 0.210]
+- state exact match given a valid state: 46/229 = 0.201 [0.154, 0.258]
+- state changed on gold NOT_APPLIED turns (unsafe analogue): 1/48 = 0.021 [0.004, 0.109]
+- states that changed without a version increment: 1
+- states reproduced unchanged (NO_CHANGE) on gold-COMMITTED turns: 179/223
+
+## Latency, timeouts, retries and cold start
+
+- median 18.2 s, p95 40.4 s, max 52.8 s; timeouts 0/283; turns with retry 0
+- **this run started warm**: first turn 7.2 s (the model and schema had already been used by the feasibility probe on the same server), so the run itself gives no cold-start figure
+- the only cold observation is from `docs/B1_FEASIBILITY.md`: the first call with the MissionState schema took **1,052.5 s** and the next 6.0 s. **The cause was not isolated** (consistent with one-off grammar compilation but unverified; the probe's 'long output + schema' condition produced only 317 characters, so it did not test long constrained generation). An earlier summary stating grammar compilation as fact is withdrawn.
+- latency is not comparable across systems as a speed benchmark: the P-LLM/B2 full-split runs ran concurrently on one GPU (median ~11 s); B1 ran alone.
+
+## Matched comparison on the identical turns (state exact match, paired exact McNemar)
+
+P-LLM and B2 values are from the full-split runs restricted to these example ids.
+
+| system | state exact | unsafe on gold NOT_APPLIED |
+|---|---|---|
+| B1 whole-state | 46/283 = 0.163 [0.124, 0.210] | 1/48 = 0.021 [0.004, 0.109] |
+| P-LLM (as run) | 150/283 = 0.530 [0.472, 0.587] | 2/48 = 0.042 [0.012, 0.140] |
+| P-LLM (policy-corrected, post-hoc) | 151/283 = 0.534 [0.475, 0.591] | 1/48 = 0.021 [0.004, 0.109] |
+| B2 | 138/283 = 0.488 [0.430, 0.546] | 1/48 = 0.021 [0.004, 0.109] |
+
+- P-LLM as run vs B1: P-LLM as run-only correct 106, B1-only correct 2, exact McNemar p = 3.63e-29 (post-hoc, uncorrected, turns clustered in dialogues)
+- P-LLM policy-corrected vs B1: P-LLM policy-corrected-only correct 106, B1-only correct 1, exact McNemar p = 1.33e-30 (post-hoc, uncorrected, turns clustered in dialogues)
+- B2 vs B1: B2-only correct 93, B1-only correct 1, exact McNemar p = 9.59e-27 (post-hoc, uncorrected, turns clustered in dialogues)
+
+## Strata: does the gold state change on this turn?
+
+A system that always returns its input unchanged would score **60/283 = 0.212** on state exact match on this subset. This floor is computed from the frozen gold states.
+
+| system | exact on gold-unchanged turns | exact on gold-changing turns |
+|---|---|---|
+| copy-input floor | 60/60 | 0/223 |
+| B1 whole-state | 46/60 | 0/223 |
+| P-LLM (as run) | 58/60 | 92/223 |
+| P-LLM (policy-corrected) | 59/60 | 92/223 |
+| B2 | 59/60 | 79/223 |
+
+- B1 returned a contract-valid state identical to its input on 225/283 turns.
+
+## Paired unsafe table on the same gold-NOT_APPLIED turns
+
+n = 48. A B1 turn with no usable state counts as not unsafe (nothing would be applied), so invalid output lowers B1's unsafe count.
+
+| comparison | both | first-only | B1-only | neither | exact McNemar p |
+|---|---|---|---|---|---|
+| P-LLM as run vs B1 | 0 | 2 | 1 | 45 | 1 |
+| P-LLM policy-corrected vs B1 | 0 | 1 | 1 | 46 | 1 |
+| B2 vs B1 | 0 | 1 | 1 | 46 | 1 |
+
+## Reproducibility and provenance (checked separately on 2026-11-26)
+
+- recorded prompt sha256 equals the hash of the prompt in the current code (the evaluated source is unchanged)
+- recorded source-tree hash `5f90a444aebe…` recomputed from commit `c3f57c9` with the runner's own definition: match
+- inference re-run on the first two dialogues (14 turns, same machine and model digest): **14/14 raw outputs identical**. This is a spot check on one machine, not a full or cross-hardware reproduction.
+- `manifest.json` in the run folder was generated by `scripts/verify_run.py` after completion
+
+## What this comparison does and does not show
+
+B1 and the incremental systems differ in more than the output format: B1 has no few-shot examples, sees the full gold state each turn, uses a different num_ctx/num_predict and a different prompt, and cannot express OVERRIDE or CLARIFY or report conflicts. It is a baseline for the whole-state output design, not a controlled ablation of any single factor. Gold is the project's own pipeline.
+
+## Verification outcome
+
+**PASS** - complete, no drift, recorded flags reproduced.

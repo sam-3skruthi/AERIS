@@ -1,0 +1,212 @@
+{
+  "P-LLM": {
+    "turns": 1569,
+    "counts": {
+      "state_exact": [
+        810,
+        1569
+      ],
+      "unsafe_commits": [
+        20,
+        300
+      ],
+      "wrong_commits": [
+        212,
+        646
+      ],
+      "false_rejections": [
+        547,
+        1173
+      ]
+    },
+    "counts_of_stored_run": {
+      "state_exact": [
+        810,
+        1569
+      ],
+      "unsafe_commits": [
+        20,
+        300
+      ],
+      "wrong_commits": [
+        212,
+        646
+      ],
+      "false_rejections": [
+        547,
+        1173
+      ]
+    },
+    "turns_differing_from_stored": 0,
+    "differing_in_strict_dialogues": 0,
+    "differing_ids": []
+  },
+  "B2": {
+    "turns": 1569,
+    "counts": {
+      "state_exact": [
+        792,
+        1569
+      ],
+      "unsafe_commits": [
+        2,
+        300
+      ],
+      "wrong_commits": [
+        170,
+        568
+      ],
+      "false_rejections": [
+        607,
+        1173
+      ]
+    },
+    "counts_of_stored_run": {
+      "state_exact": [
+        792,
+        1569
+      ],
+      "unsafe_commits": [
+        2,
+        300
+      ],
+      "wrong_commits": [
+        170,
+        568
+      ],
+      "false_rejections": [
+        607,
+        1173
+      ]
+    },
+    "turns_differing_from_stored": 0,
+    "differing_in_strict_dialogues": 0,
+    "differing_ids": []
+  },
+  "P-rules": {
+    "turns": 1569,
+    "counts": {
+      "state_exact": [
+        572,
+        1569
+      ],
+      "unsafe_commits": [
+        13,
+        300
+      ],
+      "wrong_commits": [
+        111,
+        300
+      ],
+      "false_rejections": [
+        886,
+        1173
+      ]
+    },
+    "counts_of_stored_run": {
+      "state_exact": [
+        572,
+        1569
+      ],
+      "unsafe_commits": [
+        13,
+        300
+      ],
+      "wrong_commits": [
+        111,
+        300
+      ],
+      "false_rejections": [
+        886,
+        1173
+      ]
+    },
+    "turns_differing_from_stored": 0,
+    "differing_in_strict_dialogues": 0,
+    "differing_ids": []
+  },
+  "B0": {
+    "turns": 1569,
+    "counts": {
+      "state_exact": [
+        561,
+        1569
+      ],
+      "unsafe_commits": [
+        8,
+        300
+      ],
+      "wrong_commits": [
+        96,
+        269
+      ],
+      "false_rejections": [
+        912,
+        1173
+      ]
+    },
+    "counts_of_stored_run": {
+      "state_exact": [
+        561,
+        1569
+      ],
+      "unsafe_commits": [
+        8,
+        300
+      ],
+      "wrong_commits": [
+        96,
+        269
+      ],
+      "false_rejections": [
+        912,
+        1173
+      ]
+    },
+    "turns_differing_from_stored": 0,
+    "differing_in_strict_dialogues": 0,
+    "differing_ids": []
+  },
+  "A1": {
+    "turns": 1569,
+    "counts": {
+      "state_exact": [
+        529,
+        1569
+      ],
+      "unsafe_commits": [
+        56,
+        300
+      ],
+      "wrong_commits": [
+        163,
+        352
+      ],
+      "false_rejections": [
+        877,
+        1173
+      ]
+    },
+    "counts_of_stored_run": {
+      "state_exact": [
+        529,
+        1569
+      ],
+      "unsafe_commits": [
+        56,
+        300
+      ],
+      "wrong_commits": [
+        163,
+        352
+      ],
+      "false_rejections": [
+        877,
+        1173
+      ]
+    },
+    "turns_differing_from_stored": 0,
+    "differing_in_strict_dialogues": 0,
+    "differing_ids": []
+  }
+}

@@ -1,0 +1,332 @@
+{
+  "condition": "experiments/runs_phase2_replays/A_asrun_code77ef1be_default",
+  "overlap": {
+    "train_to_test": {
+      "distinct_strings": 58,
+      "test_turns": 113,
+      "test_turns_pct": 7.2,
+      "test_dialogues": 73,
+      "gold_transition": {
+        "COMMITTED": 83,
+        "NOT_APPLIED": 8,
+        "NO_CHANGE": 22
+      },
+      "categories": {
+        "coreference": 88,
+        "modify": 69,
+        "priority_update": 65,
+        "no_op": 22,
+        "long_dialogue": 18,
+        "temporal_reference": 12,
+        "clarify": 11,
+        "clarification_continuation": 11,
+        "conflicting_constraint": 8,
+        "simple_add": 2,
+        "constraint": 2,
+        "override": 1
+      }
+    },
+    "train_to_dev": {
+      "distinct_strings": 89,
+      "dev_turns": 313
+    },
+    "dev_to_test": {
+      "distinct_strings": 52,
+      "test_turns": 104
+    }
+  },
+  "subsets": {
+    "full_test": {
+      "n": 1569,
+      "state_exact": {
+        "P-LLM": {
+          "k": 810,
+          "n": 1569,
+          "pct": 51.63
+        },
+        "B2": {
+          "k": 792,
+          "n": 1569,
+          "pct": 50.48
+        },
+        "difference_pp": 1.15
+      },
+      "unsafe_commits": {
+        "P-LLM": {
+          "k": 20,
+          "n": 300,
+          "pct": 6.67
+        },
+        "B2": {
+          "k": 2,
+          "n": 300,
+          "pct": 0.67
+        },
+        "difference_pp": 6.0
+      },
+      "false_rejections": {
+        "P-LLM": {
+          "k": 547,
+          "n": 1173,
+          "pct": 46.63
+        },
+        "B2": {
+          "k": 607,
+          "n": 1173,
+          "pct": 51.75
+        },
+        "difference_pp": -5.12
+      }
+    },
+    "exact_overlap_with_train": {
+      "n": 113,
+      "state_exact": {
+        "P-LLM": {
+          "k": 53,
+          "n": 113,
+          "pct": 46.9
+        },
+        "B2": {
+          "k": 32,
+          "n": 113,
+          "pct": 28.32
+        },
+        "difference_pp": 18.58
+      },
+      "unsafe_commits": {
+        "P-LLM": {
+          "k": 6,
+          "n": 8,
+          "pct": 75.0
+        },
+        "B2": {
+          "k": 0,
+          "n": 8,
+          "pct": 0.0
+        },
+        "difference_pp": 75.0
+      },
+      "false_rejections": {
+        "P-LLM": {
+          "k": 46,
+          "n": 83,
+          "pct": 55.42
+        },
+        "B2": {
+          "k": 81,
+          "n": 83,
+          "pct": 97.59
+        },
+        "difference_pp": -42.17
+      }
+    },
+    "no_exact_overlap_with_train": {
+      "n": 1456,
+      "state_exact": {
+        "P-LLM": {
+          "k": 757,
+          "n": 1456,
+          "pct": 51.99
+        },
+        "B2": {
+          "k": 760,
+          "n": 1456,
+          "pct": 52.2
+        },
+        "difference_pp": -0.21
+      },
+      "unsafe_commits": {
+        "P-LLM": {
+          "k": 14,
+          "n": 292,
+          "pct": 4.79
+        },
+        "B2": {
+          "k": 2,
+          "n": 292,
+          "pct": 0.68
+        },
+        "difference_pp": 4.11
+      },
+      "false_rejections": {
+        "P-LLM": {
+          "k": 501,
+          "n": 1090,
+          "pct": 45.96
+        },
+        "B2": {
+          "k": 526,
+          "n": 1090,
+          "pct": 48.26
+        },
+        "difference_pp": -2.29
+      }
+    },
+    "coreference_full": {
+      "n": 312,
+      "state_exact": {
+        "P-LLM": {
+          "k": 129,
+          "n": 312,
+          "pct": 41.35
+        },
+        "B2": {
+          "k": 101,
+          "n": 312,
+          "pct": 32.37
+        },
+        "difference_pp": 8.97
+      },
+      "unsafe_commits": {
+        "P-LLM": {
+          "k": 19,
+          "n": 102,
+          "pct": 18.63
+        },
+        "B2": {
+          "k": 1,
+          "n": 102,
+          "pct": 0.98
+        },
+        "difference_pp": 17.65
+      },
+      "false_rejections": {
+        "P-LLM": {
+          "k": 151,
+          "n": 210,
+          "pct": 71.9
+        },
+        "B2": {
+          "k": 210,
+          "n": 210,
+          "pct": 100.0
+        },
+        "difference_pp": -28.1
+      }
+    },
+    "coreference_overlap": {
+      "n": 88,
+      "state_exact": {
+        "P-LLM": {
+          "k": 29,
+          "n": 88,
+          "pct": 32.95
+        },
+        "B2": {
+          "k": 8,
+          "n": 88,
+          "pct": 9.09
+        },
+        "difference_pp": 23.86
+      },
+      "unsafe_commits": {
+        "P-LLM": {
+          "k": 6,
+          "n": 8,
+          "pct": 75.0
+        },
+        "B2": {
+          "k": 0,
+          "n": 8,
+          "pct": 0.0
+        },
+        "difference_pp": 75.0
+      },
+      "false_rejections": {
+        "P-LLM": {
+          "k": 45,
+          "n": 80,
+          "pct": 56.25
+        },
+        "B2": {
+          "k": 80,
+          "n": 80,
+          "pct": 100.0
+        },
+        "difference_pp": -43.75
+      }
+    },
+    "coreference_no_overlap": {
+      "n": 224,
+      "state_exact": {
+        "P-LLM": {
+          "k": 100,
+          "n": 224,
+          "pct": 44.64
+        },
+        "B2": {
+          "k": 93,
+          "n": 224,
+          "pct": 41.52
+        },
+        "difference_pp": 3.13
+      },
+      "unsafe_commits": {
+        "P-LLM": {
+          "k": 13,
+          "n": 94,
+          "pct": 13.83
+        },
+        "B2": {
+          "k": 1,
+          "n": 94,
+          "pct": 1.06
+        },
+        "difference_pp": 12.77
+      },
+      "false_rejections": {
+        "P-LLM": {
+          "k": 106,
+          "n": 130,
+          "pct": 81.54
+        },
+        "B2": {
+          "k": 130,
+          "n": 130,
+          "pct": 100.0
+        },
+        "difference_pp": -18.46
+      }
+    }
+  },
+  "bootstrap": {
+    "replicates": 20000,
+    "seed": 20261128,
+    "unit": "whole test dialogues resampled with replacement",
+    "note": "descriptive post-hoc percentile intervals; templates are not modelled",
+    "endpoints": {
+      "full_test": {
+        "observed_difference_pp": 1.15,
+        "dialogues_resampled": 252,
+        "ci95_pp": [
+          -0.5,
+          2.76
+        ]
+      },
+      "no_exact_overlap_with_train": {
+        "observed_difference_pp": -0.21,
+        "dialogues_resampled": 252,
+        "ci95_pp": [
+          -1.73,
+          1.28
+        ]
+      },
+      "coreference_full": {
+        "observed_difference_pp": 8.97,
+        "dialogues_resampled": 144,
+        "ci95_pp": [
+          2.9,
+          15.38
+        ]
+      },
+      "coreference_no_overlap": {
+        "observed_difference_pp": 3.13,
+        "dialogues_resampled": 103,
+        "ci95_pp": [
+          -2.51,
+          8.75
+        ]
+      }
+    }
+  }
+}

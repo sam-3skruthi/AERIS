@@ -1,0 +1,70 @@
+{
+  "kind": "POST-HOC deterministic replay of saved model outputs; no model calls",
+  "created_utc": "20261127T134011Z",
+  "source": {
+    "git_commit": "77ef1beabc3cce4840f309d3797acf9bbaf17760",
+    "git_dirty_in_src_scripts": true,
+    "git_dirty_files": [
+      "M nlp/scripts/acceptance_test.py",
+      " M nlp/scripts/capture_screenshots.py",
+      " M nlp/src/missionstate/api/app.py",
+      " M nlp/src/missionstate/context/resolver.py",
+      " M nlp/src/missionstate/context/vocabulary.py",
+      " M nlp/src/missionstate/orchestration/service.py",
+      " M nlp/src/missionstate/parsing/rules.py",
+      " M nlp/src/missionstate/ui/aeris/app.py",
+      " M nlp/src/missionstate/ui/aeris/components.py",
+      " D nlp/src/missionstate/ui/aeris/pages/command.py",
+      " M nlp/src/missionstate/ui/aeris/pages/history.py",
+      " M nlp/src/missionstate/ui/aeris/pages/mission_state.py",
+      " D nlp/src/missionstate/ui/aeris/pages/overview.py",
+      " M nlp/src/missionstate/ui/aeris/pages/research.py",
+      " D nlp/src/missionstate/ui/aeris/pages/validation.py",
+      " M nlp/src/missionstate/ui/aeris/research_data.py",
+      " M nlp/src/missionstate/ui/aeris/theme.py",
+      " M nlp/src/missionstate/ui/aeris/view_models.py",
+      "?? nlp/src/missionstate/context/negation.py",
+      "?? nlp/src/missionstate/ui/aeris/pages/decision_trace.py"
+    ],
+    "src_tree_sha256": "466e995c3a9d22d5eecce30bd1de7bea89ed15b217888dbf0733605bf6c3979a",
+    "provenance_level": "KNOWN (git commit + content hash)"
+  },
+  "dataset_split": {
+    "path": "data/processed/final_v1/splits/test.jsonl",
+    "sha256": "f629d4cdf803f0360adbcf21989a07afd9b28c089654d12727f536fc4d470b42"
+  },
+  "resolver": "ContextResolver(strict_salience=False)",
+  "validator_policy": "top_only (as in the original runs)",
+  "inputs": {
+    "P-LLM": {
+      "run": "experiments/runs_fullsplit/20261125T154024Z_llm_test",
+      "predictions_sha256": "65b57e81e5aee1efad92c718ebfda7438409059fd29e6b8ebbad49917c3725ee",
+      "model": "qwen3:4b",
+      "model_digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+      "prompt_sha256": "482cc7e8d803dc08210ae95130dac25d371df7303e756259dd3b0b436680599c",
+      "seed": 20260922,
+      "original_source": {
+        "git_commit": "223392005ae37033c0919fa36d304d27f1125d86",
+        "git_dirty_in_src_scripts": false,
+        "git_dirty_files": [],
+        "src_tree_sha256": "e682fdd03abf9b09d671beb1c75bc6e138f2668da83ed97e70c1884f4bd7b0e8",
+        "provenance_level": "KNOWN (git commit + content hash)"
+      }
+    },
+    "B2": {
+      "run": "experiments/runs_fullsplit/20261125T154025Z_llm_nocontext_test",
+      "predictions_sha256": "68dd541a600e891d7ac364d4ad9977064723588bab496eddf6aa13ab13a04965",
+      "model": "qwen3:4b",
+      "model_digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+      "prompt_sha256": "482cc7e8d803dc08210ae95130dac25d371df7303e756259dd3b0b436680599c",
+      "seed": 20260922,
+      "original_source": {
+        "git_commit": "223392005ae37033c0919fa36d304d27f1125d86",
+        "git_dirty_in_src_scripts": false,
+        "git_dirty_files": [],
+        "src_tree_sha256": "e682fdd03abf9b09d671beb1c75bc6e138f2668da83ed97e70c1884f4bd7b0e8",
+        "provenance_level": "KNOWN (git commit + content hash)"
+      }
+    }
+  }
+}

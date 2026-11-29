@@ -1,0 +1,16 @@
+# AERIS aerospace research operations theme (deep navy). Earlier themes are preserved in git history.
+[theme]
+base = "dark"
+primaryColor = "#3FB8CC"
+backgroundColor = "#0B1220"
+secondaryBackgroundColor = "#131C2E"
+textColor = "#E6EDF6"
+borderColor = "#26334A"
+font = "sans serif"
+
+[server]
+headless = true
+runOnSave = false
+
+[browser]
+gatherUsageStats = false

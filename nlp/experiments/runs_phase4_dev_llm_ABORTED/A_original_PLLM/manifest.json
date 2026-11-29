@@ -1,0 +1,55 @@
+{
+  "label": "A_original_PLLM",
+  "system": "P-LLM",
+  "system_id": "llm",
+  "split": "dev",
+  "started_utc": "2026-11-28T18:27:41.960377+00:00",
+  "live_model_calls": true,
+  "dialogues": 252,
+  "turns": 1573,
+  "per_family_subset": "whole split",
+  "llm": {
+    "provider": "ollama",
+    "model": "qwen3:4b",
+    "model_digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+    "details": {
+      "parent_model": "",
+      "format": "gguf",
+      "family": "qwen3",
+      "families": [
+        "qwen3"
+      ],
+      "parameter_size": "4.0B",
+      "quantization_level": "Q4_K_M"
+    },
+    "prompt_version": "v2",
+    "prompt_sha256": "482cc7e8d803dc08210ae95130dac25d371df7303e756259dd3b0b436680599c",
+    "inference": {
+      "model": "qwen3:4b",
+      "host": "http://localhost:11434",
+      "timeout_s": 120.0,
+      "temperature": 0.0,
+      "seed": 20260922,
+      "num_predict": 700,
+      "format": "json_schema(TurnSemantic)",
+      "think": false,
+      "max_attempts": 2
+    }
+  },
+  "validator_policy_mode": "recorded per dialogue",
+  "resolver": "ContextResolver(strict_salience=False)",
+  "protocol": "per turn; state resynced to gold after every turn",
+  "repository_head": "77ef1beabc3cce4840f309d3797acf9bbaf17760",
+  "source_tree_sha256": "c358b7e9d81bbaa0a9e3ffa339ec8bd5eff838e109c7f788e6aa67c26cd8c350",
+  "source_snapshot_sha256": "9231ae9a8620e324597c5594a2cf1ee2ba5cabf8fbace0da7892e7981e5fce67",
+  "dataset_version": "mission-dialogue/v2",
+  "dataset": {
+    "manifest_sha256": "7cc8d854d1e73dba6d4476b5ee282c55e4c87d9c5906066c0c46f5dc972c3d3b",
+    "split_sha256": "fcedc990261e3728e8c6c83b303782ff5515f4bfb221c97ef141beb6e7b6dd26"
+  },
+  "preprocessing": "none (frozen split read as is)",
+  "script_sha256": "cd949e352ecba3bd6de78d7524aecdc6e3fa8e9b134d438f875f2eaf52f8ccf0",
+  "python": "3.12.15",
+  "platform": "macOS-26.6-arm64-arm-64bit",
+  "caveat": "DEVELOPMENT data, project's own synthetic gold. Not held out, not human validation."
+}

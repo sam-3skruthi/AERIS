@@ -1,0 +1,119 @@
+{
+  "label": "B_code77ef1be_recorded",
+  "created_utc": "2026-11-27T14:32:54.910543+00:00",
+  "model_calls": 0,
+  "validator_policy_mode": "recorded",
+  "resolver": "ContextResolver(strict_salience=False)",
+  "protocol": "per turn; state resynced to gold; saved readings for model systems",
+  "repository_head": "77ef1beabc3cce4840f309d3797acf9bbaf17760",
+  "source_tree_sha256": "c358b7e9d81bbaa0a9e3ffa339ec8bd5eff838e109c7f788e6aa67c26cd8c350",
+  "source_snapshot_sha256": "b4b874d0f880890823283846a0794e26221015d15d2e04c471cd786bc5bbd06d",
+  "dataset_version": "mission-dialogue/v2",
+  "dataset": {
+    "manifest_sha256": "7cc8d854d1e73dba6d4476b5ee282c55e4c87d9c5906066c0c46f5dc972c3d3b",
+    "split_sha256": "f629d4cdf803f0360adbcf21989a07afd9b28c089654d12727f536fc4d470b42"
+  },
+  "preprocessing": "none (frozen split read as is)",
+  "strict_dialogues": [
+    "D00078",
+    "D00079",
+    "D00288",
+    "D00289",
+    "D00498",
+    "D00499",
+    "D00708",
+    "D00709",
+    "D00918",
+    "D00919",
+    "D01128",
+    "D01129"
+  ],
+  "script_sha256": "28eaea9f6a1879a69a02191072a8242f5cc26a843fb19f08258a3672e9b49f67",
+  "inputs": {
+    "P-LLM": {
+      "run": "experiments/runs_fullsplit/20261125T154024Z_llm_test",
+      "predictions_sha256": "65b57e81e5aee1efad92c718ebfda7438409059fd29e6b8ebbad49917c3725ee",
+      "run_source": {
+        "git_commit": "223392005ae37033c0919fa36d304d27f1125d86",
+        "git_dirty_in_src_scripts": false,
+        "git_dirty_files": [],
+        "src_tree_sha256": "e682fdd03abf9b09d671beb1c75bc6e138f2668da83ed97e70c1884f4bd7b0e8",
+        "provenance_level": "KNOWN (git commit + content hash)"
+      },
+      "interpreter": "saved model readings",
+      "model": "qwen3:4b",
+      "model_digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+      "prompt_version": "v2",
+      "prompt_sha256": "482cc7e8d803dc08210ae95130dac25d371df7303e756259dd3b0b436680599c",
+      "seed": 20260922
+    },
+    "B2": {
+      "run": "experiments/runs_fullsplit/20261125T154025Z_llm_nocontext_test",
+      "predictions_sha256": "68dd541a600e891d7ac364d4ad9977064723588bab496eddf6aa13ab13a04965",
+      "run_source": {
+        "git_commit": "223392005ae37033c0919fa36d304d27f1125d86",
+        "git_dirty_in_src_scripts": false,
+        "git_dirty_files": [],
+        "src_tree_sha256": "e682fdd03abf9b09d671beb1c75bc6e138f2668da83ed97e70c1884f4bd7b0e8",
+        "provenance_level": "KNOWN (git commit + content hash)"
+      },
+      "interpreter": "saved model readings",
+      "model": "qwen3:4b",
+      "model_digest": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+      "prompt_version": "v2",
+      "prompt_sha256": "482cc7e8d803dc08210ae95130dac25d371df7303e756259dd3b0b436680599c",
+      "seed": 20260922
+    },
+    "P-rules": {
+      "run": "experiments/runs_final/20261123T180135Z_rules_test",
+      "predictions_sha256": "efef3f3713acf26dd9fee6d7c7e1a8b549a604b4567fe81432f743058165b41c",
+      "run_source": {
+        "git_commit": "013ea825ff017da576d5e3c1b7604529cde075b7",
+        "git_dirty_in_src_scripts": false,
+        "git_dirty_files": [],
+        "src_tree_sha256": "fe9d9a46b3fedb6a4392488a84109a6fd7e4b856ea08824fe180b8e159a155ee",
+        "provenance_level": "KNOWN (git commit + content hash)"
+      },
+      "interpreter": "rule grammar (re-executed)",
+      "model": null,
+      "model_digest": null,
+      "prompt_version": null,
+      "prompt_sha256": null,
+      "seed": null
+    },
+    "B0": {
+      "run": "experiments/runs_final/20261123T180138Z_rules_nocontext_test",
+      "predictions_sha256": "acd2bc88334db118abaeded03ad990d4bc2f5ea2e7176b816c0461811190bdc2",
+      "run_source": {
+        "git_commit": "013ea825ff017da576d5e3c1b7604529cde075b7",
+        "git_dirty_in_src_scripts": false,
+        "git_dirty_files": [],
+        "src_tree_sha256": "fe9d9a46b3fedb6a4392488a84109a6fd7e4b856ea08824fe180b8e159a155ee",
+        "provenance_level": "KNOWN (git commit + content hash)"
+      },
+      "interpreter": "rule grammar (re-executed)",
+      "model": null,
+      "model_digest": null,
+      "prompt_version": null,
+      "prompt_sha256": null,
+      "seed": null
+    },
+    "A1": {
+      "run": "experiments/runs_final/20261123T180140Z_rules_novalidation_test",
+      "predictions_sha256": "e26fc2db1f4f3e8631b7e94cb7feebe6d60381875679d6bad795f35c92df296e",
+      "run_source": {
+        "git_commit": "013ea825ff017da576d5e3c1b7604529cde075b7",
+        "git_dirty_in_src_scripts": false,
+        "git_dirty_files": [],
+        "src_tree_sha256": "fe9d9a46b3fedb6a4392488a84109a6fd7e4b856ea08824fe180b8e159a155ee",
+        "provenance_level": "KNOWN (git commit + content hash)"
+      },
+      "interpreter": "rule grammar (re-executed)",
+      "model": null,
+      "model_digest": null,
+      "prompt_version": null,
+      "prompt_sha256": null,
+      "seed": null
+    }
+  }
+}

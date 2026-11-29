@@ -1,0 +1,242 @@
+{
+  "$comment": "Hand-written contract walkthrough (spec/FUTURE_MODULE_INTERFACES.md §7). Every state_after is validated against mission-state/v1 by tests/unit/test_contract_walkthrough.py. The 'interpretation' blocks illustrate the NLP-internal raw -> canonical layering and are NOT part of the contract. No engine produced these states; they are gold by construction.",
+  "mission_id": "M-0001",
+  "initial_state": {
+    "schema_version": "mission-state/v1",
+    "mission_id": "M-0001",
+    "state_version": 0
+  },
+  "turns": [
+    {
+      "turn_id": 1,
+      "text": "Survey Zone A and keep Route Red as backup.",
+      "interpretation": {
+        "intent": "instruct",
+        "operation": "ADD",
+        "raw": [
+          {"raw_action": "survey", "raw_target": "Zone A", "raw_role": "primary"},
+          {"raw_action": "keep as backup", "raw_target": "Route Red", "raw_role": "backup"}
+        ],
+        "canonical": [
+          {"action": "survey", "target": "Z-A", "role": "primary"},
+          {"action": "traverse", "target": "R-RED", "role": "backup"}
+        ]
+      },
+      "validation_outcome": "VALID",
+      "conflicts": [],
+      "transition_outcome": "COMMITTED",
+      "state_after": {
+        "schema_version": "mission-state/v1",
+        "mission_id": "M-0001",
+        "state_version": 1,
+        "spatial_entities": [
+          {"entity_id": "Z-A", "kind": "zone", "name": "Zone A"},
+          {"entity_id": "R-RED", "kind": "route", "name": "Route Red", "aliases": ["red corridor"]}
+        ],
+        "tasks": [
+          {"task_id": "T-1", "action": "survey", "target": "Z-A", "priority": 1, "status": "active", "role": "primary"},
+          {"task_id": "T-2", "action": "traverse", "target": "R-RED", "status": "active", "role": "backup"}
+        ],
+        "metadata": {"source_turn_id": 1, "previous_state_version": 0}
+      }
+    },
+    {
+      "turn_id": 2,
+      "text": "Also inspect the north tower.",
+      "interpretation": {
+        "intent": "instruct",
+        "operation": "ADD",
+        "raw": [{"raw_action": "inspect", "raw_target": "the north tower"}],
+        "canonical": [{"action": "inspect", "target": "S-NT"}]
+      },
+      "validation_outcome": "VALID",
+      "conflicts": [],
+      "transition_outcome": "COMMITTED",
+      "state_after": {
+        "schema_version": "mission-state/v1",
+        "mission_id": "M-0001",
+        "state_version": 2,
+        "spatial_entities": [
+          {"entity_id": "Z-A", "kind": "zone", "name": "Zone A"},
+          {"entity_id": "R-RED", "kind": "route", "name": "Route Red", "aliases": ["red corridor"]},
+          {"entity_id": "S-NT", "kind": "structure", "name": "North Tower"}
+        ],
+        "tasks": [
+          {"task_id": "T-1", "action": "survey", "target": "Z-A", "priority": 1, "status": "active", "role": "primary"},
+          {"task_id": "T-2", "action": "traverse", "target": "R-RED", "status": "active", "role": "backup"},
+          {"task_id": "T-3", "action": "inspect", "target": "S-NT", "priority": 2, "status": "active", "role": "primary"}
+        ],
+        "metadata": {"source_turn_id": 2, "previous_state_version": 1}
+      }
+    },
+    {
+      "turn_id": 3,
+      "text": "Make the north tower the top priority.",
+      "interpretation": {
+        "intent": "revise",
+        "operation": "MODIFY",
+        "raw": [{"raw_reference": "the north tower", "raw_change": "top priority"}],
+        "canonical": [{"target_task": "T-3", "priority": 1}, {"target_task": "T-1", "priority": 2}]
+      },
+      "validation_outcome": "VALID",
+      "conflicts": [],
+      "transition_outcome": "COMMITTED",
+      "engine_note": "The normalizer (context/) expands 'top priority' into two canonical changes (T-3 -> 1, T-1 -> 2). The engine applies changes literally; it never re-ranks on its own. Equal ranks are representable (DEC-013); tie policy belongs to validation/.",
+      "state_after": {
+        "schema_version": "mission-state/v1",
+        "mission_id": "M-0001",
+        "state_version": 3,
+        "spatial_entities": [
+          {"entity_id": "Z-A", "kind": "zone", "name": "Zone A"},
+          {"entity_id": "R-RED", "kind": "route", "name": "Route Red", "aliases": ["red corridor"]},
+          {"entity_id": "S-NT", "kind": "structure", "name": "North Tower"}
+        ],
+        "tasks": [
+          {"task_id": "T-1", "action": "survey", "target": "Z-A", "priority": 2, "status": "active", "role": "primary"},
+          {"task_id": "T-2", "action": "traverse", "target": "R-RED", "status": "active", "role": "backup"},
+          {"task_id": "T-3", "action": "inspect", "target": "S-NT", "priority": 1, "status": "active", "role": "primary"}
+        ],
+        "metadata": {"source_turn_id": 3, "previous_state_version": 2}
+      }
+    },
+    {
+      "turn_id": 4,
+      "text": "Do not enter Zone Red.",
+      "interpretation": {
+        "intent": "instruct",
+        "operation": "ADD",
+        "raw": [{"raw_constraint": "do not enter", "raw_target": "Zone Red"}],
+        "canonical": [{"constraint_kind": "avoid_zone", "target": "Z-RED"}]
+      },
+      "validation_outcome": "VALID",
+      "conflicts": [],
+      "transition_outcome": "COMMITTED",
+      "state_after": {
+        "schema_version": "mission-state/v1",
+        "mission_id": "M-0001",
+        "state_version": 4,
+        "spatial_entities": [
+          {"entity_id": "Z-A", "kind": "zone", "name": "Zone A"},
+          {"entity_id": "R-RED", "kind": "route", "name": "Route Red", "aliases": ["red corridor"]},
+          {"entity_id": "S-NT", "kind": "structure", "name": "North Tower"},
+          {"entity_id": "Z-RED", "kind": "zone", "name": "Zone Red"}
+        ],
+        "tasks": [
+          {"task_id": "T-1", "action": "survey", "target": "Z-A", "priority": 2, "status": "active", "role": "primary"},
+          {"task_id": "T-2", "action": "traverse", "target": "R-RED", "status": "active", "role": "backup"},
+          {"task_id": "T-3", "action": "inspect", "target": "S-NT", "priority": 1, "status": "active", "role": "primary"}
+        ],
+        "constraints": [
+          {"constraint_id": "C-1", "kind": "avoid_zone", "target": "Z-RED", "status": "active"}
+        ],
+        "metadata": {"source_turn_id": 4, "previous_state_version": 3}
+      }
+    },
+    {
+      "turn_id": 5,
+      "text": "Enter Zone Red and inspect the center.",
+      "interpretation": {
+        "intent": "instruct",
+        "operation": "ADD",
+        "raw": [{"raw_action": "inspect", "raw_target": "Zone Red", "raw_sub_target": "the center"}],
+        "canonical": [{"action": "inspect", "target": "Z-RED", "parameters": {"sub_target": "center"}}]
+      },
+      "validation_outcome": "INVALID_REQUEST",
+      "conflicts": [
+        {"type": "constraint_conflict", "against": "C-1", "detail": "requested task enters Z-RED while avoid_zone(Z-RED) is active and not explicitly overridden"}
+      ],
+      "transition_outcome": "NOT_APPLIED",
+      "state_after": "unchanged"
+    },
+    {
+      "turn_id": 6,
+      "text": "Override that restriction; enter Zone Red for 30 seconds only.",
+      "interpretation": {
+        "intent": "revise",
+        "operation": "OVERRIDE",
+        "raw": [
+          {"raw_reference": "that restriction", "raw_precedence": "override"},
+          {"raw_action": "enter", "raw_target": "Zone Red", "raw_duration": "30 seconds"}
+        ],
+        "canonical": [
+          {"override_target": "C-1"},
+          {"action": "inspect", "target": "Z-RED", "duration_s": 30}
+        ]
+      },
+      "validation_outcome": "VALID",
+      "conflicts": [],
+      "transition_outcome": "COMMITTED",
+      "engine_note": "OVERRIDE is valid only because 'that restriction' resolved uniquely to C-1 and the turn carries explicit precedence language (DEC-008 Q3). C-1 is kept with status=overridden for audit; the enter-for-30s task is added with a duration-only window. Raw 'enter' normalizes to canonical 'inspect' because the operator's stated purpose is inspection (turn 5).",
+      "state_after": {
+        "schema_version": "mission-state/v1",
+        "mission_id": "M-0001",
+        "state_version": 5,
+        "spatial_entities": [
+          {"entity_id": "Z-A", "kind": "zone", "name": "Zone A"},
+          {"entity_id": "R-RED", "kind": "route", "name": "Route Red", "aliases": ["red corridor"]},
+          {"entity_id": "S-NT", "kind": "structure", "name": "North Tower"},
+          {"entity_id": "Z-RED", "kind": "zone", "name": "Zone Red"}
+        ],
+        "tasks": [
+          {"task_id": "T-1", "action": "survey", "target": "Z-A", "priority": 2, "status": "active", "role": "primary"},
+          {"task_id": "T-2", "action": "traverse", "target": "R-RED", "status": "active", "role": "backup"},
+          {"task_id": "T-3", "action": "inspect", "target": "S-NT", "priority": 1, "status": "active", "role": "primary"},
+          {"task_id": "T-4", "action": "inspect", "target": "Z-RED", "priority": 3, "status": "active", "role": "primary", "parameters": {"sub_target": "center"}}
+        ],
+        "constraints": [
+          {"constraint_id": "C-1", "kind": "avoid_zone", "target": "Z-RED", "status": "overridden"}
+        ],
+        "temporal_constraints": [
+          {"temporal_id": "TW-1", "subject_id": "T-4", "duration_s": 30}
+        ],
+        "metadata": {"source_turn_id": 6, "previous_state_version": 4}
+      }
+    },
+    {
+      "turn_id": 7,
+      "text": "Move that one to Zone A.",
+      "interpretation": {
+        "intent": "revise",
+        "operation": "MODIFY",
+        "raw": [{"raw_reference": "that one", "raw_target": "Zone A"}],
+        "canonical": [{"target_task": null, "candidates": ["T-3", "T-4"], "new_target": "Z-A"}]
+      },
+      "validation_outcome": "NEEDS_CLARIFICATION",
+      "conflicts": [
+        {"type": "reference_conflict", "against": ["T-3", "T-4"], "detail": "'that one' has two recent candidate antecedents"}
+      ],
+      "clarification": "Which task should move to Zone A: the North Tower inspection (T-3) or the Zone Red inspection (T-4)?",
+      "transition_outcome": "NOT_APPLIED",
+      "state_after": "unchanged"
+    },
+    {
+      "turn_id": 8,
+      "text": "Deploy the ground robots to Zone A.",
+      "interpretation": {
+        "intent": "instruct",
+        "operation": "ADD",
+        "raw": [{"raw_action": "deploy ground robots", "raw_target": "Zone A"}],
+        "canonical": [{"action": null, "unmapped_raw_action": "deploy ground robots", "target": "Z-A"}]
+      },
+      "validation_outcome": "UNSUPPORTED_REQUEST",
+      "conflicts": [],
+      "transition_outcome": "NOT_APPLIED",
+      "engine_note": "The raw concept has no canonical mapping. It is NOT silently mapped to an existing action (DEC-011); the outcome is explicit.",
+      "state_after": "unchanged"
+    },
+    {
+      "turn_id": 9,
+      "text": "Okay, keep that plan.",
+      "interpretation": {
+        "intent": "acknowledge",
+        "operation": "NO_OP",
+        "raw": [],
+        "canonical": []
+      },
+      "validation_outcome": "VALID",
+      "conflicts": [],
+      "transition_outcome": "NO_CHANGE",
+      "state_after": "unchanged"
+    }
+  ]
+}

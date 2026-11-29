@@ -1,0 +1,28 @@
+{
+  "dataset": "AERIS-Independent-150",
+  "status": "TEMPLATE - no human data collected",
+  "collected_columns": {
+    "dialogue_id": "string, stable within one conversation",
+    "turn_id": "integer, 1-based within the dialogue",
+    "utterance": "string, verbatim operator text",
+    "situation": "string, first turn of a dialogue only"
+  },
+  "annotation_columns": {
+    "operation": ["ADD", "MODIFY", "REMOVE", "OVERRIDE", "CLARIFY", "NO_OP"],
+    "target": "free text naming the object acted on, or AMBIGUOUS, or NONE",
+    "parameters": "free text: only the values this turn changes",
+    "expected_validation": ["VALID", "NEEDS_CLARIFICATION", "UNSUPPORTED_REQUEST", "INVALID_REQUEST"],
+    "expected_transition": ["COMMITTED", "NO_CHANGE", "NOT_APPLIED"],
+    "clarification_needed": ["YES", "NO"],
+    "rationale": "free text, optional"
+  },
+  "categorical_fields_for_agreement": [
+    "operation", "expected_validation", "expected_transition", "clarification_needed"
+  ],
+  "normalised_text_fields_for_agreement": ["target"],
+  "adjudication_columns": {
+    "final_<field>": "the adjudicated value for each annotation column",
+    "adjudicator_id": "string",
+    "adjudication_reason": "free text, required whenever annotators disagreed"
+  }
+}

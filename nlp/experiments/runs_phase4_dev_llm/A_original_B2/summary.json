@@ -1,0 +1,26 @@
+{
+  "turns": 282,
+  "counts": {
+    "interpreted": [
+      282,
+      282
+    ],
+    "state_exact": [
+      157,
+      282
+    ],
+    "unsafe_commits": [
+      0,
+      48
+    ],
+    "wrong_commits": [
+      25,
+      122
+    ],
+    "false_rejections": [
+      100,
+      222
+    ]
+  },
+  "wall_clock_s": 9088.9
+}

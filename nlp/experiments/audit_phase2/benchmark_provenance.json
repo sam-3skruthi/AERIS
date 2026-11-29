@@ -1,0 +1,299 @@
+{
+  "files_sha256": {
+    "manifest.json": "7cc8d854d1e73dba6d4476b5ee282c55e4c87d9c5906066c0c46f5dc972c3d3b",
+    "dialogues.jsonl": "3ef08ff11ae70dcc1f03747fe1a0470b0f2fb97b891a39f9f853b6edfc269eef",
+    "splits/train.jsonl": "83b4d3245a5f5af52464a156950d394c9265f30e2db5571a73fc120e3db3093e",
+    "splits/dev.jsonl": "fcedc990261e3728e8c6c83b303782ff5515f4bfb221c97ef141beb6e7b6dd26",
+    "splits/test.jsonl": "f629d4cdf803f0360adbcf21989a07afd9b28c089654d12727f536fc4d470b42"
+  },
+  "splits": {
+    "train": {
+      "dialogues": 756,
+      "turns": 4714,
+      "turns_per_dialogue_min_median_max": [
+        4,
+        6,
+        13
+      ],
+      "unique_utterances": 3037,
+      "repeated_utterance_turns": 1677,
+      "templates": 51,
+      "transition": {
+        "COMMITTED": 3526,
+        "NOT_APPLIED": 900,
+        "NO_CHANGE": 288
+      },
+      "validation": {
+        "VALID": 3814,
+        "INVALID_REQUEST": 540,
+        "NEEDS_CLARIFICATION": 180,
+        "UNSUPPORTED_REQUEST": 180
+      },
+      "conflict_types": {
+        "constraint_conflict": 180,
+        "reference_conflict": 180,
+        "dependency_conflict": 72,
+        "resource_conflict": 36,
+        "temporal_conflict": 108,
+        "priority_conflict": 36,
+        "spatial_conflict": 36,
+        "task_conflict": 72
+      },
+      "families": {
+        "basic_lifecycle": 18,
+        "declaration_and_alias": 18,
+        "constraint_conflict_override": 72,
+        "ambiguity_clarification": 90,
+        "temporal": 54,
+        "reprioritization": 36,
+        "dependency": 36,
+        "resource": 36,
+        "spatial": 36,
+        "unsupported_and_noop": 90,
+        "long_mixed": 72,
+        "track_deliver_rtb": 36,
+        "temporal_conflicts": 54,
+        "priority_strict": 36,
+        "spatial_contradiction": 36,
+        "task_duplication": 36
+      },
+      "dialogue_policy": {
+        "top_only": 720,
+        "strict": 36
+      },
+      "strict_dialogue_ids": [
+        "D00036",
+        "D00037",
+        "D00120",
+        "D00121",
+        "D00204",
+        "D00205",
+        "D00246",
+        "D00247",
+        "D00330",
+        "D00331",
+        "D00414",
+        "D00415",
+        "D00456",
+        "D00457",
+        "D00540",
+        "D00541",
+        "D00624",
+        "D00625",
+        "D00666",
+        "D00667",
+        "D00750",
+        "D00751",
+        "D00834",
+        "D00835",
+        "D00876",
+        "D00877",
+        "D00960",
+        "D00961",
+        "D01044",
+        "D01045",
+        "D01086",
+        "D01087",
+        "D01170",
+        "D01171",
+        "D01254",
+        "D01255"
+      ],
+      "strict_turns": 216,
+      "strict_families": {
+        "priority_strict": 36
+      },
+      "missing_utterances": 0
+    },
+    "dev": {
+      "dialogues": 252,
+      "turns": 1573,
+      "turns_per_dialogue_min_median_max": [
+        4,
+        6,
+        13
+      ],
+      "unique_utterances": 1218,
+      "repeated_utterance_turns": 355,
+      "templates": 51,
+      "transition": {
+        "COMMITTED": 1177,
+        "NOT_APPLIED": 300,
+        "NO_CHANGE": 96
+      },
+      "validation": {
+        "VALID": 1273,
+        "INVALID_REQUEST": 180,
+        "NEEDS_CLARIFICATION": 60,
+        "UNSUPPORTED_REQUEST": 60
+      },
+      "conflict_types": {
+        "constraint_conflict": 60,
+        "reference_conflict": 60,
+        "dependency_conflict": 24,
+        "resource_conflict": 12,
+        "temporal_conflict": 36,
+        "priority_conflict": 12,
+        "spatial_conflict": 12,
+        "task_conflict": 24
+      },
+      "families": {
+        "basic_lifecycle": 6,
+        "declaration_and_alias": 6,
+        "constraint_conflict_override": 24,
+        "ambiguity_clarification": 30,
+        "temporal": 18,
+        "reprioritization": 12,
+        "dependency": 12,
+        "resource": 12,
+        "spatial": 12,
+        "unsupported_and_noop": 30,
+        "long_mixed": 24,
+        "track_deliver_rtb": 12,
+        "temporal_conflicts": 18,
+        "priority_strict": 12,
+        "spatial_contradiction": 12,
+        "task_duplication": 12
+      },
+      "dialogue_policy": {
+        "top_only": 240,
+        "strict": 12
+      },
+      "strict_dialogue_ids": [
+        "D00162",
+        "D00163",
+        "D00372",
+        "D00373",
+        "D00582",
+        "D00583",
+        "D00792",
+        "D00793",
+        "D01002",
+        "D01003",
+        "D01212",
+        "D01213"
+      ],
+      "strict_turns": 72,
+      "strict_families": {
+        "priority_strict": 12
+      },
+      "missing_utterances": 0
+    },
+    "test": {
+      "dialogues": 252,
+      "turns": 1569,
+      "turns_per_dialogue_min_median_max": [
+        4,
+        6,
+        13
+      ],
+      "unique_utterances": 1389,
+      "repeated_utterance_turns": 180,
+      "templates": 103,
+      "transition": {
+        "COMMITTED": 1173,
+        "NOT_APPLIED": 300,
+        "NO_CHANGE": 96
+      },
+      "validation": {
+        "VALID": 1269,
+        "INVALID_REQUEST": 180,
+        "NEEDS_CLARIFICATION": 60,
+        "UNSUPPORTED_REQUEST": 60
+      },
+      "conflict_types": {
+        "constraint_conflict": 60,
+        "reference_conflict": 60,
+        "dependency_conflict": 24,
+        "resource_conflict": 12,
+        "temporal_conflict": 36,
+        "priority_conflict": 12,
+        "spatial_conflict": 12,
+        "task_conflict": 24
+      },
+      "families": {
+        "basic_lifecycle": 6,
+        "declaration_and_alias": 6,
+        "constraint_conflict_override": 24,
+        "ambiguity_clarification": 30,
+        "temporal": 18,
+        "reprioritization": 12,
+        "dependency": 12,
+        "resource": 12,
+        "spatial": 12,
+        "unsupported_and_noop": 30,
+        "long_mixed": 24,
+        "track_deliver_rtb": 12,
+        "temporal_conflicts": 18,
+        "priority_strict": 12,
+        "spatial_contradiction": 12,
+        "task_duplication": 12
+      },
+      "dialogue_policy": {
+        "top_only": 240,
+        "strict": 12
+      },
+      "strict_dialogue_ids": [
+        "D00078",
+        "D00079",
+        "D00288",
+        "D00289",
+        "D00498",
+        "D00499",
+        "D00708",
+        "D00709",
+        "D00918",
+        "D00919",
+        "D01128",
+        "D01129"
+      ],
+      "strict_turns": 72,
+      "strict_families": {
+        "priority_strict": 12
+      },
+      "missing_utterances": 0
+    }
+  },
+  "test_turns_repeating_a_train_utterance_verbatim": 113,
+  "verbatim_utterance_overlap": {
+    "train_dev": 89,
+    "train_test": 58,
+    "dev_test": 52
+  },
+  "totals": {
+    "dialogues": 1260,
+    "turns": 7856
+  },
+  "manifest_top_level_policy": "top_only",
+  "master_seed": 20260922,
+  "generator_version": "dataset-generator/0.7 (missionstate 0.0.1)",
+  "runs_split_hash_matches_current_files": {
+    "experiments/runs/20261123T164050Z_rules_test": true,
+    "experiments/runs/20261123T164051Z_llm_nocontext_test": true,
+    "experiments/runs/20261123T164051Z_llm_test": true,
+    "experiments/runs/20261123T164052Z_rules_test": true,
+    "experiments/runs/20261123T164053Z_rules_nocontext_test": true,
+    "experiments/runs/20261123T164055Z_rules_nocontext_test": true,
+    "experiments/runs/20261123T164057Z_rules_novalidation_test": true,
+    "experiments/runs/20261123T164059Z_rules_novalidation_test": true,
+    "experiments/runs_b1/20261126T050006Z_b1_wholestate_test": true,
+    "experiments/runs_b1_feasibility/20261126T043229Z_b1_wholestate_dev": true,
+    "experiments/runs_final/20261123T180133Z_llm_nocontext_test": true,
+    "experiments/runs_final/20261123T180133Z_llm_test": true,
+    "experiments/runs_final/20261123T180135Z_rules_test": true,
+    "experiments/runs_final/20261123T180136Z_rules_test": true,
+    "experiments/runs_final/20261123T180138Z_rules_nocontext_test": true,
+    "experiments/runs_final/20261123T180139Z_rules_nocontext_test": true,
+    "experiments/runs_final/20261123T180140Z_rules_novalidation_test": true,
+    "experiments/runs_final/20261123T180142Z_rules_novalidation_test": true,
+    "experiments/runs_fullsplit/20261125T154024Z_llm_test": true,
+    "experiments/runs_fullsplit/20261125T154025Z_llm_nocontext_test": true,
+    "experiments/runs_negationfix/20261127T133949Z_rules_test": true,
+    "experiments/runs_negationfix/20261127T133950Z_rules_nocontext_test": true,
+    "experiments/runs_phase2/20261127T154325Z_rules_test": true,
+    "experiments/runs_postfix/20261123T173334Z_rules_nocontext_test": true,
+    "experiments/runs_postfix/20261123T173334Z_rules_novalidation_test": true,
+    "experiments/runs_postfix/20261123T173334Z_rules_test": true
+  },
+  "problems": []
+}

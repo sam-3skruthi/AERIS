@@ -1,0 +1,26 @@
+# environments / caches
+.venv/
+**/.venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+**/*.egg-info/
+# runtime state (user sessions, never commit)
+nlp/var/
+*.sqlite3
+*.sqlite3-journal
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# build / local tooling
+nlp/paper/build/
+.claude/settings.local.json
+# quarantined / rejected dataset candidates and pilots (kept on disk, hashed in docs; not tracked)
+nlp/data/processed/*
+!nlp/data/processed/final_v1/

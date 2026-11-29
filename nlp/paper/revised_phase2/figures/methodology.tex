@@ -1,0 +1,14 @@
+\begin{tikzpicture}[font=\footnotesize, node distance=5mm and 6mm,
+  box/.style={draw, rounded corners=2pt, align=center, text width=31mm, minimum height=13mm, fill=blue!6},
+  post/.style={box, fill=orange!14, dashed}, arr/.style={-{Latex[length=2mm]}, thick}]
+\node[box] (a) {\textbf{1. Generate}\\16 scenario families\\fixed seed 20260922};
+\node[box, right=of a] (b) {\textbf{2. Label}\\resolver, validator and engine compute gold};
+\node[box, right=of b] (c) {\textbf{3. Freeze and split}\\1,260 dialogues\\756 / 252 / 252};
+\node[box, right=of c] (d) {\textbf{4. Run systems}\\test: 1,569 turns\\per-turn gold reset};
+\node[box, below=of d] (e) {\textbf{5. Measure}\\state, operation, reference, commit metrics};
+\node[box, left=of e] (f) {\textbf{6. Test}\\Wilson, McNemar, bootstrap, Holm};
+\node[post, left=of f] (g) {\textbf{7. Audit (post hoc)}\\replay saved readings; trace unsafe commits};
+\node[post, left=of g] (h) {\textbf{8. Sensitivity (post hoc)}\\recorded policy; negation scan};
+\draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e);
+\draw[arr] (e)--(f); \draw[arr] (f)--(g); \draw[arr] (g)--(h);
+\end{tikzpicture}

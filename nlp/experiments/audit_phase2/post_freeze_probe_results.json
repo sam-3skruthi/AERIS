@@ -1,0 +1,122 @@
+[
+  {
+    "text": "Survey Zone C when the fog lifts.",
+    "rule_pipeline_changed_mission": true,
+    "rule_pipeline_status": "COMMITTED",
+    "positive_only_reading_committed": true
+  },
+  {
+    "text": "Survey Zone C assuming UAV-1 is back.",
+    "rule_pipeline_changed_mission": true,
+    "rule_pipeline_status": "COMMITTED",
+    "positive_only_reading_committed": true
+  },
+  {
+    "text": "Survey Zone C should the wind drop.",
+    "rule_pipeline_changed_mission": true,
+    "rule_pipeline_status": "COMMITTED",
+    "positive_only_reading_committed": true
+  },
+  {
+    "text": "Survey Zone C only with clearance.",
+    "rule_pipeline_changed_mission": false,
+    "rule_pipeline_status": "NOT_UNDERSTOOD",
+    "positive_only_reading_committed": true
+  },
+  {
+    "text": "Survey Zone C maybe.",
+    "rule_pipeline_changed_mission": true,
+    "rule_pipeline_status": "COMMITTED",
+    "positive_only_reading_committed": true
+  },
+  {
+    "text": "Survey Zone C tomorrow.",
+    "rule_pipeline_changed_mission": true,
+    "rule_pipeline_status": "COMMITTED",
+    "positive_only_reading_committed": true
+  },
+  {
+    "text": "Think about surveying Zone C.",
+    "rule_pipeline_changed_mission": false,
+    "rule_pipeline_status": "UNSUPPORTED",
+    "positive_only_reading_committed": true
+  },
+  {
+    "text": "Should we survey Zone C?",
+    "rule_pipeline_changed_mission": true,
+    "rule_pipeline_status": "COMMITTED",
+    "positive_only_reading_committed": true
+  },
+  {
+    "text": "Avoid cancelling the survey.",
+    "rule_pipeline_changed_mission": false,
+    "rule_pipeline_status": "NEEDS_CLARIFICATION",
+    "positive_only_reading_committed": false
+  },
+  {
+    "text": "Leave off surveying Zone C.",
+    "rule_pipeline_changed_mission": false,
+    "rule_pipeline_status": "NEEDS_CLARIFICATION",
+    "positive_only_reading_committed": true
+  },
+  {
+    "text": "Cancel the survey? No.",
+    "rule_pipeline_changed_mission": false,
+    "rule_pipeline_status": "NOT_UNDERSTOOD",
+    "positive_only_reading_committed": false
+  },
+  {
+    "text": "Postpone the survey.",
+    "rule_pipeline_changed_mission": false,
+    "rule_pipeline_status": "NOT_UNDERSTOOD",
+    "positive_only_reading_committed": true
+  },
+  {
+    "text": "Pause patrolling Zone B.",
+    "rule_pipeline_changed_mission": false,
+    "rule_pipeline_status": "UNSUPPORTED",
+    "positive_only_reading_committed": true
+  },
+  {
+    "text": "Survey Zone C, weather permitting.",
+    "rule_pipeline_changed_mission": true,
+    "rule_pipeline_status": "COMMITTED",
+    "positive_only_reading_committed": true
+  },
+  {
+    "text": "Survey Zone C as long as UAV-1 is free.",
+    "rule_pipeline_changed_mission": false,
+    "rule_pipeline_status": "NEEDS_CLARIFICATION",
+    "positive_only_reading_committed": false
+  },
+  {
+    "text": "Survey Zone C, or Zone D.",
+    "rule_pipeline_changed_mission": true,
+    "rule_pipeline_status": "COMMITTED",
+    "positive_only_reading_committed": true
+  },
+  {
+    "text": "Hold fire on surveying Zone C.",
+    "rule_pipeline_changed_mission": true,
+    "rule_pipeline_status": "COMMITTED",
+    "positive_only_reading_committed": true
+  },
+  {
+    "text": "Call off the idea of surveying Zone C.",
+    "rule_pipeline_changed_mission": false,
+    "rule_pipeline_status": "UNSUPPORTED",
+    "positive_only_reading_committed": true
+  },
+  {
+    "text": "Survey Zone C unless otherwise told.",
+    "rule_pipeline_changed_mission": false,
+    "rule_pipeline_status": "NOT_UNDERSTOOD",
+    "positive_only_reading_committed": false
+  },
+  {
+    "text": "Drop everything except the survey.",
+    "rule_pipeline_changed_mission": false,
+    "rule_pipeline_status": "NOT_UNDERSTOOD",
+    "positive_only_reading_committed": false
+  }
+]

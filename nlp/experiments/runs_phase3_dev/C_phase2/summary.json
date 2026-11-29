@@ -1,0 +1,52 @@
+{
+  "P-rules": {
+    "turns": 1573,
+    "counts": {
+      "interpreted": [
+        1362,
+        1573
+      ],
+      "state_exact": [
+        772,
+        1573
+      ],
+      "unsafe_commits": [
+        10,
+        300
+      ],
+      "wrong_commits": [
+        140,
+        526
+      ],
+      "false_rejections": [
+        661,
+        1177
+      ]
+    }
+  },
+  "B0": {
+    "turns": 1573,
+    "counts": {
+      "interpreted": [
+        1281,
+        1573
+      ],
+      "state_exact": [
+        742,
+        1573
+      ],
+      "unsafe_commits": [
+        5,
+        300
+      ],
+      "wrong_commits": [
+        117,
+        468
+      ],
+      "false_rejections": [
+        714,
+        1177
+      ]
+    }
+  }
+}

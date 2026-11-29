@@ -1,0 +1,34 @@
+{
+  "n": 180,
+  "table": {
+    "P-LLM as run": {
+      "conflict verdict, exact gold types": 61,
+      "declared unsupported": 68,
+      "asked for clarification": 25,
+      "committed (unsafe)": 20,
+      "judged valid, no state change": 2,
+      "not interpreted": 3,
+      "conflict verdict, different types": 1
+    },
+    "P-LLM recorded policy": {
+      "conflict verdict, exact gold types": 70,
+      "declared unsupported": 68,
+      "asked for clarification": 25,
+      "committed (unsafe)": 11,
+      "judged valid, no state change": 2,
+      "not interpreted": 3,
+      "conflict verdict, different types": 1
+    },
+    "B2": {
+      "conflict verdict, exact gold types": 56,
+      "declared unsupported": 76,
+      "asked for clarification": 42,
+      "conflict verdict, different types": 4,
+      "committed (unsafe)": 2
+    }
+  },
+  "b2_on_11": {
+    "asked for clarification": 8,
+    "declared unsupported": 3
+  }
+}

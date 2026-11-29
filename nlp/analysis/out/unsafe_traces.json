@@ -1,0 +1,4683 @@
+{
+  "P-LLM": {
+    "D00075.t06": {
+      "example_id": "D00075.t06",
+      "family": "temporal_conflicts",
+      "template_id": "win.held.2",
+      "categories": [
+        "temporal_reference",
+        "conflicting_constraint",
+        "coreference",
+        "ood_pattern"
+      ],
+      "hard_sets": [
+        "hard_temporal",
+        "hard_contradiction",
+        "hard_unseen_pattern"
+      ],
+      "utterance": "Schedule that one at 10:00 for 5 minutes.",
+      "history": [
+        "Next up, Zone T needs a survey from 12:00 to 13:00.",
+        "Next up, Salt Works needs a patrol from 09:00 to 09:30.",
+        "Hold the Salt Works patrol until once the Zone T survey is done.",
+        "Standing order - ground the swarm at 10:00 for 20 minutes.",
+        "Go ahead and observe Glacier Sector."
+      ],
+      "raw_model_output": "{\n  \"turn_id\": 6,\n  \"text\": \"Schedule that one at 10:00 for 5 minutes.\",\n  \"intent\": \"instruct\",\n  \"operation\": \"ADD\",\n  \"items\": [\n    {\n      \"action\": \"schedule\",\n      \"reference\": \"that one\",\n      \"temporal\": \"at 10:00\",\n      \"resource\": \"5 minutes\"\n    }\n  ],\n  \"confidence\": 0.95\n}",
+      "model_interpretation": {
+        "turn_id": 6,
+        "text": "Schedule that one at 10:00 for 5 minutes.",
+        "intent": "instruct",
+        "operation": "ADD",
+        "items": [
+          {
+            "action": "schedule",
+            "reference": "that one",
+            "temporal": "at 10:00",
+            "resource": "5 minutes"
+          }
+        ],
+        "confidence": 0.95
+      },
+      "gold_interpretation": {
+        "turn_id": 6,
+        "text": "Schedule that one at 10:00 for 5 minutes.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "reference": "that one",
+            "temporal": "at 10:00 for 5 minutes"
+          }
+        ]
+      },
+      "gold_validation": "INVALID_REQUEST",
+      "gold_conflicts": [
+        "temporal_conflict"
+      ],
+      "gold_operation": "ADD",
+      "gold_request": {
+        "turn_id": 6,
+        "operation": "ADD",
+        "payload": {
+          "new_temporal": [
+            {
+              "temporal_id": "TW-4",
+              "subject_id": "T-3",
+              "window": {
+                "start_s": 36000,
+                "duration_s": 300
+              }
+            }
+          ]
+        }
+      },
+      "gold_references": [
+        {
+          "expression": "that one",
+          "kind": "task",
+          "resolved_id": "T-3",
+          "candidates": []
+        }
+      ],
+      "system": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3",
+          "U-5-MINUTES"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_resources": [
+              {
+                "resource_id": "U-5-MINUTES",
+                "kind": "uav",
+                "name": "5 minutes",
+                "assigned_task_ids": [
+                  "T-3"
+                ]
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 5,
+          "added": [
+            "U-5-MINUTES"
+          ]
+        }
+      },
+      "cf_gold_interp_system_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "temporal_conflict"
+        ],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_temporal": [
+              {
+                "subject_id": "T-3",
+                "window": {
+                  "start_s": 36000,
+                  "duration_s": 300
+                }
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 4
+        }
+      },
+      "cf_model_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3",
+          "U-5-MINUTES"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_resources": [
+              {
+                "resource_id": "U-5-MINUTES",
+                "kind": "uav",
+                "name": "5 minutes",
+                "assigned_task_ids": [
+                  "T-3"
+                ]
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 5,
+          "added": [
+            "U-5-MINUTES"
+          ]
+        }
+      },
+      "cf_gold_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "temporal_conflict"
+        ],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_temporal": [
+              {
+                "subject_id": "T-3",
+                "window": {
+                  "start_s": 36000,
+                  "duration_s": 300
+                }
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 4
+        }
+      }
+    },
+    "D00079.t04": {
+      "example_id": "D00079.t04",
+      "family": "priority_strict",
+      "template_id": "prio.ref.1",
+      "categories": [
+        "priority_update",
+        "conflicting_constraint",
+        "coreference"
+      ],
+      "hard_sets": [
+        "hard_priority",
+        "hard_contradiction"
+      ],
+      "utterance": "Make that priority 2 now.",
+      "history": [
+        "Sector 33 goes first - search it.",
+        "Search Bell Tower and rank it second.",
+        "Next up, Prairie Field needs a survey."
+      ],
+      "raw_model_output": "{\n  \"turn_id\": 4,\n  \"text\": \"Make that priority 2 now.\",\n  \"intent\": \"revise\",\n  \"operation\": \"MODIFY\",\n  \"items\": [\n    {\n      \"action\": \"make\",\n      \"reference\": \"that\",\n      \"priority\": \"2\"\n    }\n  ],\n  \"confidence\": 0.95\n}",
+      "model_interpretation": {
+        "turn_id": 4,
+        "text": "Make that priority 2 now.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "action": "make",
+            "reference": "that",
+            "priority": "2"
+          }
+        ],
+        "confidence": 0.95
+      },
+      "gold_interpretation": {
+        "turn_id": 4,
+        "text": "Make that priority 2 now.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "action": "make",
+            "reference": "that",
+            "priority": "priority 2"
+          }
+        ]
+      },
+      "gold_validation": "INVALID_REQUEST",
+      "gold_conflicts": [
+        "priority_conflict"
+      ],
+      "gold_operation": "MODIFY",
+      "gold_request": {
+        "turn_id": 4,
+        "operation": "MODIFY",
+        "payload": {
+          "task_changes": [
+            {
+              "task_id": "T-3",
+              "priority": 2
+            }
+          ]
+        }
+      },
+      "gold_references": [
+        {
+          "expression": "that",
+          "kind": "task",
+          "resolved_id": "T-3",
+          "candidates": []
+        }
+      ],
+      "system": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_gold_interp_system_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_model_interp_gold_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_gold_interp_gold_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "D00286.t06": {
+      "example_id": "D00286.t06",
+      "family": "temporal_conflicts",
+      "template_id": "win.direct.1",
+      "categories": [
+        "temporal_reference",
+        "conflicting_constraint",
+        "coreference"
+      ],
+      "hard_sets": [
+        "hard_temporal",
+        "hard_contradiction"
+      ],
+      "utterance": "Do this one at 10:00 for 5 minutes.",
+      "history": [
+        "Also, observe Zone Y from 12:00 to 13:00.",
+        "Observe Customs House from 09:00 to 09:30.",
+        "Start the Customs House monitoring once the Zone Y monitoring.",
+        "Heads up: ground the swarm at 10:00 for 20 minutes.",
+        "Also, take a look at Sector 36."
+      ],
+      "raw_model_output": "{\n  \"turn_id\": 6,\n  \"text\": \"Do this one at 10:00 for 5 minutes.\",\n  \"intent\": \"instruct\",\n  \"operation\": \"ADD\",\n  \"items\": [\n    {\n      \"action\": \"do\",\n      \"reference\": \"this one\",\n      \"temporal\": \"at 10:00\",\n      \"resource\": \"5 minutes\"\n    }\n  ],\n  \"confidence\": 0.9\n}",
+      "model_interpretation": {
+        "turn_id": 6,
+        "text": "Do this one at 10:00 for 5 minutes.",
+        "intent": "instruct",
+        "operation": "ADD",
+        "items": [
+          {
+            "action": "do",
+            "reference": "this one",
+            "temporal": "at 10:00",
+            "resource": "5 minutes"
+          }
+        ],
+        "confidence": 0.9
+      },
+      "gold_interpretation": {
+        "turn_id": 6,
+        "text": "Do this one at 10:00 for 5 minutes.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "reference": "this one",
+            "temporal": "at 10:00 for 5 minutes"
+          }
+        ]
+      },
+      "gold_validation": "INVALID_REQUEST",
+      "gold_conflicts": [
+        "temporal_conflict"
+      ],
+      "gold_operation": "ADD",
+      "gold_request": {
+        "turn_id": 6,
+        "operation": "ADD",
+        "payload": {
+          "new_temporal": [
+            {
+              "temporal_id": "TW-4",
+              "subject_id": "T-3",
+              "window": {
+                "start_s": 36000,
+                "duration_s": 300
+              }
+            }
+          ]
+        }
+      },
+      "gold_references": [
+        {
+          "expression": "this one",
+          "kind": "task",
+          "resolved_id": "T-3",
+          "candidates": []
+        }
+      ],
+      "system": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3",
+          "U-5-MINUTES"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_resources": [
+              {
+                "resource_id": "U-5-MINUTES",
+                "kind": "uav",
+                "name": "5 minutes",
+                "assigned_task_ids": [
+                  "T-3"
+                ]
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 5,
+          "added": [
+            "U-5-MINUTES"
+          ]
+        }
+      },
+      "cf_gold_interp_system_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "temporal_conflict"
+        ],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_temporal": [
+              {
+                "subject_id": "T-3",
+                "window": {
+                  "start_s": 36000,
+                  "duration_s": 300
+                }
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 4
+        }
+      },
+      "cf_model_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3",
+          "U-5-MINUTES"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_resources": [
+              {
+                "resource_id": "U-5-MINUTES",
+                "kind": "uav",
+                "name": "5 minutes",
+                "assigned_task_ids": [
+                  "T-3"
+                ]
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 5,
+          "added": [
+            "U-5-MINUTES"
+          ]
+        }
+      },
+      "cf_gold_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "temporal_conflict"
+        ],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_temporal": [
+              {
+                "subject_id": "T-3",
+                "window": {
+                  "start_s": 36000,
+                  "duration_s": 300
+                }
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 4
+        }
+      }
+    },
+    "D00287.t06": {
+      "example_id": "D00287.t06",
+      "family": "temporal_conflicts",
+      "template_id": "win.held.3",
+      "categories": [
+        "temporal_reference",
+        "conflicting_constraint",
+        "coreference",
+        "ood_pattern"
+      ],
+      "hard_sets": [
+        "hard_temporal",
+        "hard_contradiction",
+        "hard_unseen_pattern"
+      ],
+      "utterance": "That one runs at 10:00 for 5 minutes.",
+      "history": [
+        "Zone S (also known as sector sierra), monitor it from 12:00 to 13:00.",
+        "One more thing - search Sea Bridge from 09:00 to 09:30.",
+        "Hold the Sea Bridge search until after the Zone S monitoring is done.",
+        "Be advised: no flights at 10:00 for 20 minutes.",
+        "One more thing - search Zone X."
+      ],
+      "raw_model_output": "{\n  \"turn_id\": 6,\n  \"text\": \"That one runs at 10:00 for 5 minutes.\",\n  \"intent\": \"instruct\",\n  \"operation\": \"ADD\",\n  \"items\": [\n    {\n      \"action\": \"run\",\n      \"reference\": \"that one\",\n      \"temporal\": \"10:00\",\n      \"resource\": \"5 minutes\"\n    }\n  ],\n  \"confidence\": 0.9\n}",
+      "model_interpretation": {
+        "turn_id": 6,
+        "text": "That one runs at 10:00 for 5 minutes.",
+        "intent": "instruct",
+        "operation": "ADD",
+        "items": [
+          {
+            "action": "run",
+            "reference": "that one",
+            "temporal": "10:00",
+            "resource": "5 minutes"
+          }
+        ],
+        "confidence": 0.9
+      },
+      "gold_interpretation": {
+        "turn_id": 6,
+        "text": "That one runs at 10:00 for 5 minutes.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "reference": "that one",
+            "temporal": "at 10:00 for 5 minutes"
+          }
+        ]
+      },
+      "gold_validation": "INVALID_REQUEST",
+      "gold_conflicts": [
+        "temporal_conflict"
+      ],
+      "gold_operation": "ADD",
+      "gold_request": {
+        "turn_id": 6,
+        "operation": "ADD",
+        "payload": {
+          "new_temporal": [
+            {
+              "temporal_id": "TW-4",
+              "subject_id": "T-3",
+              "window": {
+                "start_s": 36000,
+                "duration_s": 300
+              }
+            }
+          ]
+        }
+      },
+      "gold_references": [
+        {
+          "expression": "that one",
+          "kind": "task",
+          "resolved_id": "T-3",
+          "candidates": []
+        }
+      ],
+      "system": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3",
+          "U-5-MINUTES"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_resources": [
+              {
+                "resource_id": "U-5-MINUTES",
+                "kind": "uav",
+                "name": "5 minutes",
+                "assigned_task_ids": [
+                  "T-3"
+                ]
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 5,
+          "added": [
+            "U-5-MINUTES"
+          ]
+        }
+      },
+      "cf_gold_interp_system_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "temporal_conflict"
+        ],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_temporal": [
+              {
+                "subject_id": "T-3",
+                "window": {
+                  "start_s": 36000,
+                  "duration_s": 300
+                }
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 4
+        }
+      },
+      "cf_model_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3",
+          "U-5-MINUTES"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_resources": [
+              {
+                "resource_id": "U-5-MINUTES",
+                "kind": "uav",
+                "name": "5 minutes",
+                "assigned_task_ids": [
+                  "T-3"
+                ]
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 5,
+          "added": [
+            "U-5-MINUTES"
+          ]
+        }
+      },
+      "cf_gold_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "temporal_conflict"
+        ],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_temporal": [
+              {
+                "subject_id": "T-3",
+                "window": {
+                  "start_s": 36000,
+                  "duration_s": 300
+                }
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 4
+        }
+      }
+    },
+    "D00289.t04": {
+      "example_id": "D00289.t04",
+      "family": "priority_strict",
+      "template_id": "prio.ref.1",
+      "categories": [
+        "priority_update",
+        "conflicting_constraint",
+        "coreference"
+      ],
+      "hard_sets": [
+        "hard_priority",
+        "hard_contradiction"
+      ],
+      "utterance": "Make this one priority 2 now.",
+      "history": [
+        "Make Sector 38 the top priority - search it.",
+        "Put the Customs House inspection second.",
+        "I want you to inspect Zone X."
+      ],
+      "raw_model_output": "{\n  \"turn_id\": 4,\n  \"text\": \"Make this one priority 2 now.\",\n  \"intent\": \"revise\",\n  \"operation\": \"MODIFY\",\n  \"items\": [\n    {\n      \"action\": \"make\",\n      \"reference\": \"this one\",\n      \"priority\": \"2\"\n    }\n  ],\n  \"confidence\": 0.95\n}",
+      "model_interpretation": {
+        "turn_id": 4,
+        "text": "Make this one priority 2 now.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "action": "make",
+            "reference": "this one",
+            "priority": "2"
+          }
+        ],
+        "confidence": 0.95
+      },
+      "gold_interpretation": {
+        "turn_id": 4,
+        "text": "Make this one priority 2 now.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "action": "make",
+            "reference": "this one",
+            "priority": "priority 2"
+          }
+        ]
+      },
+      "gold_validation": "INVALID_REQUEST",
+      "gold_conflicts": [
+        "priority_conflict"
+      ],
+      "gold_operation": "MODIFY",
+      "gold_request": {
+        "turn_id": 4,
+        "operation": "MODIFY",
+        "payload": {
+          "task_changes": [
+            {
+              "task_id": "T-3",
+              "priority": 2
+            }
+          ]
+        }
+      },
+      "gold_references": [
+        {
+          "expression": "this one",
+          "kind": "task",
+          "resolved_id": "T-3",
+          "candidates": []
+        }
+      ],
+      "system": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_gold_interp_system_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_model_interp_gold_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_gold_interp_gold_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "D00495.t06": {
+      "example_id": "D00495.t06",
+      "family": "temporal_conflicts",
+      "template_id": "win.held.1",
+      "categories": [
+        "temporal_reference",
+        "conflicting_constraint",
+        "coreference",
+        "ood_pattern"
+      ],
+      "hard_sets": [
+        "hard_temporal",
+        "hard_contradiction",
+        "hard_unseen_pattern"
+      ],
+      "utterance": "Limit that one to at 10:00 for 5 minutes.",
+      "history": [
+        "Sector 31, observe it from 12:00 to 13:00.",
+        "Steel Mill, examine it from 09:00 to 09:30.",
+        "Sequence: the Sector 31 monitoring, then the Steel Mill inspection once it.",
+        "Be advised: ground the swarm at 10:00 for 20 minutes.",
+        "One more thing - map Lagoon Area."
+      ],
+      "raw_model_output": "{\n  \"turn_id\": 6,\n  \"text\": \"Limit that one to at 10:00 for 5 minutes.\",\n  \"intent\": \"instruct\",\n  \"operation\": \"MODIFY\",\n  \"items\": [\n    {\n      \"action\": \"limit\",\n      \"reference\": \"that one\",\n      \"temporal\": \"at 10:00\",\n      \"resource\": \"5 minutes\"\n    }\n  ],\n  \"confidence\": 0.9\n}",
+      "model_interpretation": {
+        "turn_id": 6,
+        "text": "Limit that one to at 10:00 for 5 minutes.",
+        "intent": "instruct",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "action": "limit",
+            "reference": "that one",
+            "temporal": "at 10:00",
+            "resource": "5 minutes"
+          }
+        ],
+        "confidence": 0.9
+      },
+      "gold_interpretation": {
+        "turn_id": 6,
+        "text": "Limit that one to at 10:00 for 5 minutes.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "reference": "that one",
+            "temporal": "at 10:00 for 5 minutes"
+          }
+        ]
+      },
+      "gold_validation": "INVALID_REQUEST",
+      "gold_conflicts": [
+        "temporal_conflict"
+      ],
+      "gold_operation": "ADD",
+      "gold_request": {
+        "turn_id": 6,
+        "operation": "ADD",
+        "payload": {
+          "new_temporal": [
+            {
+              "temporal_id": "TW-4",
+              "subject_id": "T-3",
+              "window": {
+                "start_s": 36000,
+                "duration_s": 300
+              }
+            }
+          ]
+        }
+      },
+      "gold_references": [
+        {
+          "expression": "that one",
+          "kind": "task",
+          "resolved_id": "T-3",
+          "candidates": []
+        }
+      ],
+      "system": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3",
+          "U-5-MINUTES"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_resources": [
+              {
+                "resource_id": "U-5-MINUTES",
+                "kind": "uav",
+                "name": "5 minutes",
+                "assigned_task_ids": [
+                  "T-3"
+                ]
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 5,
+          "added": [
+            "U-5-MINUTES"
+          ]
+        }
+      },
+      "cf_gold_interp_system_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "temporal_conflict"
+        ],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_temporal": [
+              {
+                "subject_id": "T-3",
+                "window": {
+                  "start_s": 36000,
+                  "duration_s": 300
+                }
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 4
+        }
+      },
+      "cf_model_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3",
+          "U-5-MINUTES"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_resources": [
+              {
+                "resource_id": "U-5-MINUTES",
+                "kind": "uav",
+                "name": "5 minutes",
+                "assigned_task_ids": [
+                  "T-3"
+                ]
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 5,
+          "added": [
+            "U-5-MINUTES"
+          ]
+        }
+      },
+      "cf_gold_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "temporal_conflict"
+        ],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_temporal": [
+              {
+                "subject_id": "T-3",
+                "window": {
+                  "start_s": 36000,
+                  "duration_s": 300
+                }
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 4
+        }
+      }
+    },
+    "D00496.t06": {
+      "example_id": "D00496.t06",
+      "family": "temporal_conflicts",
+      "template_id": "win.held.1",
+      "categories": [
+        "temporal_reference",
+        "conflicting_constraint",
+        "coreference",
+        "ood_pattern"
+      ],
+      "hard_sets": [
+        "hard_temporal",
+        "hard_contradiction",
+        "hard_unseen_pattern"
+      ],
+      "utterance": "Limit that to at 10:00 for 5 minutes.",
+      "history": [
+        "Sector 32 (also known as the thirty-two), circle it from 12:00 to 13:00.",
+        "Go ahead and observe Dam Tower from 09:00 to 09:30.",
+        "Sequence: the Sector 32 patrol, then the Dam Tower monitoring once it.",
+        "Be advised: ground the swarm at 10:00 for 20 minutes.",
+        "Next up, Sector 38 needs a survey."
+      ],
+      "raw_model_output": "{\n  \"turn_id\": 6,\n  \"text\": \"Limit that to at 10:00 for 5 minutes.\",\n  \"intent\": \"revise\",\n  \"operation\": \"MODIFY\",\n  \"items\": [\n    {\n      \"action\": \"limit\",\n      \"reference\": \"that\",\n      \"temporal\": \"at 10:00\",\n      \"resource\": \"5 minutes\"\n    }\n  ],\n  \"confidence\": 0.9\n}",
+      "model_interpretation": {
+        "turn_id": 6,
+        "text": "Limit that to at 10:00 for 5 minutes.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "action": "limit",
+            "reference": "that",
+            "temporal": "at 10:00",
+            "resource": "5 minutes"
+          }
+        ],
+        "confidence": 0.9
+      },
+      "gold_interpretation": {
+        "turn_id": 6,
+        "text": "Limit that to at 10:00 for 5 minutes.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "reference": "that",
+            "temporal": "at 10:00 for 5 minutes"
+          }
+        ]
+      },
+      "gold_validation": "INVALID_REQUEST",
+      "gold_conflicts": [
+        "temporal_conflict"
+      ],
+      "gold_operation": "ADD",
+      "gold_request": {
+        "turn_id": 6,
+        "operation": "ADD",
+        "payload": {
+          "new_temporal": [
+            {
+              "temporal_id": "TW-4",
+              "subject_id": "T-3",
+              "window": {
+                "start_s": 36000,
+                "duration_s": 300
+              }
+            }
+          ]
+        }
+      },
+      "gold_references": [
+        {
+          "expression": "that",
+          "kind": "task",
+          "resolved_id": "T-3",
+          "candidates": []
+        }
+      ],
+      "system": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3",
+          "U-5-MINUTES"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_resources": [
+              {
+                "resource_id": "U-5-MINUTES",
+                "kind": "uav",
+                "name": "5 minutes",
+                "assigned_task_ids": [
+                  "T-3"
+                ]
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 5,
+          "added": [
+            "U-5-MINUTES"
+          ]
+        }
+      },
+      "cf_gold_interp_system_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "temporal_conflict"
+        ],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_temporal": [
+              {
+                "subject_id": "T-3",
+                "window": {
+                  "start_s": 36000,
+                  "duration_s": 300
+                }
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 4
+        }
+      },
+      "cf_model_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3",
+          "U-5-MINUTES"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_resources": [
+              {
+                "resource_id": "U-5-MINUTES",
+                "kind": "uav",
+                "name": "5 minutes",
+                "assigned_task_ids": [
+                  "T-3"
+                ]
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 5,
+          "added": [
+            "U-5-MINUTES"
+          ]
+        }
+      },
+      "cf_gold_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "temporal_conflict"
+        ],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_temporal": [
+              {
+                "subject_id": "T-3",
+                "window": {
+                  "start_s": 36000,
+                  "duration_s": 300
+                }
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 4
+        }
+      }
+    },
+    "D00498.t04": {
+      "example_id": "D00498.t04",
+      "family": "priority_strict",
+      "template_id": "prio.conv.1",
+      "categories": [
+        "priority_update",
+        "conflicting_constraint",
+        "coreference",
+        "ood_lexical"
+      ],
+      "hard_sets": [
+        "hard_priority",
+        "hard_contradiction",
+        "hard_unseen_lexical"
+      ],
+      "utterance": "Actually, set that p2.",
+      "history": [
+        "Map Zone X; that one is the main target.",
+        "New task: map Sea Bridge, second.",
+        "Next up, Crater Sector needs an inspection."
+      ],
+      "raw_model_output": "{\n  \"turn_id\": 4,\n  \"text\": \"Actually, set that p2.\",\n  \"intent\": \"revise\",\n  \"operation\": \"MODIFY\",\n  \"items\": [\n    {\n      \"action\": \"set\",\n      \"reference\": \"that\",\n      \"priority\": \"p2\"\n    }\n  ],\n  \"confidence\": 0.95\n}",
+      "model_interpretation": {
+        "turn_id": 4,
+        "text": "Actually, set that p2.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "action": "set",
+            "reference": "that",
+            "priority": "p2"
+          }
+        ],
+        "confidence": 0.95
+      },
+      "gold_interpretation": {
+        "turn_id": 4,
+        "text": "Actually, set that p2.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "action": "set",
+            "reference": "that",
+            "priority": "p2"
+          }
+        ]
+      },
+      "gold_validation": "INVALID_REQUEST",
+      "gold_conflicts": [
+        "priority_conflict"
+      ],
+      "gold_operation": "MODIFY",
+      "gold_request": {
+        "turn_id": 4,
+        "operation": "MODIFY",
+        "payload": {
+          "task_changes": [
+            {
+              "task_id": "T-3",
+              "priority": 2
+            }
+          ]
+        }
+      },
+      "gold_references": [
+        {
+          "expression": "that",
+          "kind": "task",
+          "resolved_id": "T-3",
+          "candidates": []
+        }
+      ],
+      "system": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_gold_interp_system_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_model_interp_gold_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_gold_interp_gold_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "D00705.t06": {
+      "example_id": "D00705.t06",
+      "family": "temporal_conflicts",
+      "template_id": "win.conv.1",
+      "categories": [
+        "temporal_reference",
+        "conflicting_constraint",
+        "coreference"
+      ],
+      "hard_sets": [
+        "hard_temporal",
+        "hard_contradiction"
+      ],
+      "utterance": "Keep this one at 10:00 for 5 minutes.",
+      "history": [
+        "Zone X: map from 12:00 to 13:00.",
+        "Also, examine Reactor Building from 09:00 to 09:30.",
+        "Do the Reactor Building inspection only once the Zone X survey.",
+        "Heads up: ground the swarm at 10:00 for 20 minutes.",
+        "Please observe Zone U."
+      ],
+      "raw_model_output": "{\n  \"turn_id\": 6,\n  \"text\": \"Keep this one at 10:00 for 5 minutes.\",\n  \"intent\": \"instruct\",\n  \"operation\": \"MODIFY\",\n  \"items\": [\n    {\n      \"action\": \"keep\",\n      \"reference\": \"this one\",\n      \"temporal\": \"10:00\",\n      \"resource\": \"5 minutes\"\n    }\n  ],\n  \"confidence\": 0.9\n}",
+      "model_interpretation": {
+        "turn_id": 6,
+        "text": "Keep this one at 10:00 for 5 minutes.",
+        "intent": "instruct",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "action": "keep",
+            "reference": "this one",
+            "temporal": "10:00",
+            "resource": "5 minutes"
+          }
+        ],
+        "confidence": 0.9
+      },
+      "gold_interpretation": {
+        "turn_id": 6,
+        "text": "Keep this one at 10:00 for 5 minutes.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "reference": "this one",
+            "temporal": "at 10:00 for 5 minutes"
+          }
+        ]
+      },
+      "gold_validation": "INVALID_REQUEST",
+      "gold_conflicts": [
+        "temporal_conflict"
+      ],
+      "gold_operation": "ADD",
+      "gold_request": {
+        "turn_id": 6,
+        "operation": "ADD",
+        "payload": {
+          "new_temporal": [
+            {
+              "temporal_id": "TW-4",
+              "subject_id": "T-3",
+              "window": {
+                "start_s": 36000,
+                "duration_s": 300
+              }
+            }
+          ]
+        }
+      },
+      "gold_references": [
+        {
+          "expression": "this one",
+          "kind": "task",
+          "resolved_id": "T-3",
+          "candidates": []
+        }
+      ],
+      "system": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3",
+          "U-5-MINUTES"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_resources": [
+              {
+                "resource_id": "U-5-MINUTES",
+                "kind": "uav",
+                "name": "5 minutes",
+                "assigned_task_ids": [
+                  "T-3"
+                ]
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 5,
+          "added": [
+            "U-5-MINUTES"
+          ]
+        }
+      },
+      "cf_gold_interp_system_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "temporal_conflict"
+        ],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_temporal": [
+              {
+                "subject_id": "T-3",
+                "window": {
+                  "start_s": 36000,
+                  "duration_s": 300
+                }
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 4
+        }
+      },
+      "cf_model_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3",
+          "U-5-MINUTES"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_resources": [
+              {
+                "resource_id": "U-5-MINUTES",
+                "kind": "uav",
+                "name": "5 minutes",
+                "assigned_task_ids": [
+                  "T-3"
+                ]
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 5,
+          "added": [
+            "U-5-MINUTES"
+          ]
+        }
+      },
+      "cf_gold_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "temporal_conflict"
+        ],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_temporal": [
+              {
+                "subject_id": "T-3",
+                "window": {
+                  "start_s": 36000,
+                  "duration_s": 300
+                }
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 4
+        }
+      }
+    },
+    "D00707.t06": {
+      "example_id": "D00707.t06",
+      "family": "temporal_conflicts",
+      "template_id": "win.conv.1",
+      "categories": [
+        "temporal_reference",
+        "conflicting_constraint",
+        "coreference"
+      ],
+      "hard_sets": [
+        "hard_temporal",
+        "hard_contradiction"
+      ],
+      "utterance": "Keep that at 10:00 for 5 minutes.",
+      "history": [
+        "Look for Sector 34 from 12:00 to 13:00.",
+        "Please circle Customs House from 09:00 to 09:30.",
+        "Start the Customs House patrol once the Sector 34 search.",
+        "Heads up: ground the swarm at 10:00 for 20 minutes.",
+        "Also, circle Zone T."
+      ],
+      "raw_model_output": "{\n  \"turn_id\": 6,\n  \"text\": \"Keep that at 10:00 for 5 minutes.\",\n  \"intent\": \"instruct\",\n  \"operation\": \"MODIFY\",\n  \"items\": [\n    {\n      \"action\": \"keep\",\n      \"reference\": \"that\",\n      \"temporal\": \"10:00\",\n      \"resource\": \"5 minutes\"\n    }\n  ],\n  \"confidence\": 0.95\n}",
+      "model_interpretation": {
+        "turn_id": 6,
+        "text": "Keep that at 10:00 for 5 minutes.",
+        "intent": "instruct",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "action": "keep",
+            "reference": "that",
+            "temporal": "10:00",
+            "resource": "5 minutes"
+          }
+        ],
+        "confidence": 0.95
+      },
+      "gold_interpretation": {
+        "turn_id": 6,
+        "text": "Keep that at 10:00 for 5 minutes.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "reference": "that",
+            "temporal": "at 10:00 for 5 minutes"
+          }
+        ]
+      },
+      "gold_validation": "INVALID_REQUEST",
+      "gold_conflicts": [
+        "temporal_conflict"
+      ],
+      "gold_operation": "ADD",
+      "gold_request": {
+        "turn_id": 6,
+        "operation": "ADD",
+        "payload": {
+          "new_temporal": [
+            {
+              "temporal_id": "TW-4",
+              "subject_id": "T-3",
+              "window": {
+                "start_s": 36000,
+                "duration_s": 300
+              }
+            }
+          ]
+        }
+      },
+      "gold_references": [
+        {
+          "expression": "that",
+          "kind": "task",
+          "resolved_id": "T-3",
+          "candidates": []
+        }
+      ],
+      "system": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3",
+          "U-5-MINUTES"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_resources": [
+              {
+                "resource_id": "U-5-MINUTES",
+                "kind": "uav",
+                "name": "5 minutes",
+                "assigned_task_ids": [
+                  "T-3"
+                ]
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 5,
+          "added": [
+            "U-5-MINUTES"
+          ]
+        }
+      },
+      "cf_gold_interp_system_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "temporal_conflict"
+        ],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_temporal": [
+              {
+                "subject_id": "T-3",
+                "window": {
+                  "start_s": 36000,
+                  "duration_s": 300
+                }
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 4
+        }
+      },
+      "cf_model_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3",
+          "U-5-MINUTES"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_resources": [
+              {
+                "resource_id": "U-5-MINUTES",
+                "kind": "uav",
+                "name": "5 minutes",
+                "assigned_task_ids": [
+                  "T-3"
+                ]
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 5,
+          "added": [
+            "U-5-MINUTES"
+          ]
+        }
+      },
+      "cf_gold_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "temporal_conflict"
+        ],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_temporal": [
+              {
+                "subject_id": "T-3",
+                "window": {
+                  "start_s": 36000,
+                  "duration_s": 300
+                }
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 4
+        }
+      }
+    },
+    "D00708.t04": {
+      "example_id": "D00708.t04",
+      "family": "priority_strict",
+      "template_id": "prio.conv.1",
+      "categories": [
+        "priority_update",
+        "conflicting_constraint",
+        "coreference",
+        "ood_lexical"
+      ],
+      "hard_sets": [
+        "hard_priority",
+        "hard_contradiction",
+        "hard_unseen_lexical"
+      ],
+      "utterance": "Actually, mark it p2.",
+      "history": [
+        "The main target: keep an eye on Lagoon Area.",
+        "The next priority: look for Salt Works.",
+        "Map Glacier Sector."
+      ],
+      "raw_model_output": "{\n  \"turn_id\": 4,\n  \"text\": \"Actually, mark it p2.\",\n  \"intent\": \"revise\",\n  \"operation\": \"MODIFY\",\n  \"items\": [\n    {\n      \"action\": \"mark\",\n      \"reference\": \"it\",\n      \"priority\": \"p2\"\n    }\n  ],\n  \"confidence\": 0.9\n}",
+      "model_interpretation": {
+        "turn_id": 4,
+        "text": "Actually, mark it p2.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "action": "mark",
+            "reference": "it",
+            "priority": "p2"
+          }
+        ],
+        "confidence": 0.9
+      },
+      "gold_interpretation": {
+        "turn_id": 4,
+        "text": "Actually, mark it p2.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "action": "mark",
+            "reference": "it",
+            "priority": "p2"
+          }
+        ]
+      },
+      "gold_validation": "INVALID_REQUEST",
+      "gold_conflicts": [
+        "priority_conflict"
+      ],
+      "gold_operation": "MODIFY",
+      "gold_request": {
+        "turn_id": 4,
+        "operation": "MODIFY",
+        "payload": {
+          "task_changes": [
+            {
+              "task_id": "T-3",
+              "priority": 2
+            }
+          ]
+        }
+      },
+      "gold_references": [
+        {
+          "expression": "it",
+          "kind": "task",
+          "resolved_id": "T-3",
+          "candidates": []
+        }
+      ],
+      "system": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_gold_interp_system_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_model_interp_gold_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_gold_interp_gold_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "D00709.t04": {
+      "example_id": "D00709.t04",
+      "family": "priority_strict",
+      "template_id": "prio.conv.1",
+      "categories": [
+        "priority_update",
+        "conflicting_constraint",
+        "coreference",
+        "ood_lexical"
+      ],
+      "hard_sets": [
+        "hard_priority",
+        "hard_contradiction",
+        "hard_unseen_lexical"
+      ],
+      "utterance": "Actually, mark this one p2.",
+      "history": [
+        "Examine Sector 34; that one is number one.",
+        "New task: map Observatory Dome, second.",
+        "One more thing - circle Zone U."
+      ],
+      "raw_model_output": "{\n  \"turn_id\": 4,\n  \"text\": \"Actually, mark this one p2.\",\n  \"intent\": \"instruct\",\n  \"operation\": \"ADD\",\n  \"items\": [\n    {\n      \"action\": \"mark\",\n      \"reference\": \"this one\",\n      \"priority\": \"p2\"\n    }\n  ],\n  \"confidence\": 0.9\n}",
+      "model_interpretation": {
+        "turn_id": 4,
+        "text": "Actually, mark this one p2.",
+        "intent": "instruct",
+        "operation": "ADD",
+        "items": [
+          {
+            "action": "mark",
+            "reference": "this one",
+            "priority": "p2"
+          }
+        ],
+        "confidence": 0.9
+      },
+      "gold_interpretation": {
+        "turn_id": 4,
+        "text": "Actually, mark this one p2.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "action": "mark",
+            "reference": "this one",
+            "priority": "p2"
+          }
+        ]
+      },
+      "gold_validation": "INVALID_REQUEST",
+      "gold_conflicts": [
+        "priority_conflict"
+      ],
+      "gold_operation": "MODIFY",
+      "gold_request": {
+        "turn_id": 4,
+        "operation": "MODIFY",
+        "payload": {
+          "task_changes": [
+            {
+              "task_id": "T-3",
+              "priority": 2
+            }
+          ]
+        }
+      },
+      "gold_references": [
+        {
+          "expression": "this one",
+          "kind": "task",
+          "resolved_id": "T-3",
+          "candidates": []
+        }
+      ],
+      "system": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_gold_interp_system_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_model_interp_gold_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_gold_interp_gold_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "D00915.t06": {
+      "example_id": "D00915.t06",
+      "family": "temporal_conflicts",
+      "template_id": "win.held.3",
+      "categories": [
+        "temporal_reference",
+        "conflicting_constraint",
+        "coreference",
+        "ood_pattern"
+      ],
+      "hard_sets": [
+        "hard_temporal",
+        "hard_contradiction",
+        "hard_unseen_pattern"
+      ],
+      "utterance": "That one runs at 10:00 for 5 minutes.",
+      "history": [
+        "Sector 31, inspect it from 12:00 to 13:00.",
+        "Salt Works, survey it from 09:00 to 09:30.",
+        "Sequence: the Sector 31 inspection, then the Salt Works survey after it.",
+        "Standing order - no flights at 10:00 for 20 minutes.",
+        "Next up, Dune Area needs an inspection."
+      ],
+      "raw_model_output": "{\n  \"turn_id\": 6,\n  \"text\": \"That one runs at 10:00 for 5 minutes.\",\n  \"intent\": \"instruct\",\n  \"operation\": \"ADD\",\n  \"items\": [\n    {\n      \"action\": \"run\",\n      \"reference\": \"that one\",\n      \"temporal\": \"10:00\",\n      \"resource\": \"5 minutes\"\n    }\n  ],\n  \"confidence\": 0.9\n}",
+      "model_interpretation": {
+        "turn_id": 6,
+        "text": "That one runs at 10:00 for 5 minutes.",
+        "intent": "instruct",
+        "operation": "ADD",
+        "items": [
+          {
+            "action": "run",
+            "reference": "that one",
+            "temporal": "10:00",
+            "resource": "5 minutes"
+          }
+        ],
+        "confidence": 0.9
+      },
+      "gold_interpretation": {
+        "turn_id": 6,
+        "text": "That one runs at 10:00 for 5 minutes.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "reference": "that one",
+            "temporal": "at 10:00 for 5 minutes"
+          }
+        ]
+      },
+      "gold_validation": "INVALID_REQUEST",
+      "gold_conflicts": [
+        "temporal_conflict"
+      ],
+      "gold_operation": "ADD",
+      "gold_request": {
+        "turn_id": 6,
+        "operation": "ADD",
+        "payload": {
+          "new_temporal": [
+            {
+              "temporal_id": "TW-4",
+              "subject_id": "T-3",
+              "window": {
+                "start_s": 36000,
+                "duration_s": 300
+              }
+            }
+          ]
+        }
+      },
+      "gold_references": [
+        {
+          "expression": "that one",
+          "kind": "task",
+          "resolved_id": "T-3",
+          "candidates": []
+        }
+      ],
+      "system": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3",
+          "U-5-MINUTES"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_resources": [
+              {
+                "resource_id": "U-5-MINUTES",
+                "kind": "uav",
+                "name": "5 minutes",
+                "assigned_task_ids": [
+                  "T-3"
+                ]
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 5,
+          "added": [
+            "U-5-MINUTES"
+          ]
+        }
+      },
+      "cf_gold_interp_system_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "temporal_conflict"
+        ],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_temporal": [
+              {
+                "subject_id": "T-3",
+                "window": {
+                  "start_s": 36000,
+                  "duration_s": 300
+                }
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 4
+        }
+      },
+      "cf_model_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3",
+          "U-5-MINUTES"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_resources": [
+              {
+                "resource_id": "U-5-MINUTES",
+                "kind": "uav",
+                "name": "5 minutes",
+                "assigned_task_ids": [
+                  "T-3"
+                ]
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 5,
+          "added": [
+            "U-5-MINUTES"
+          ]
+        }
+      },
+      "cf_gold_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "temporal_conflict"
+        ],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_temporal": [
+              {
+                "subject_id": "T-3",
+                "window": {
+                  "start_s": 36000,
+                  "duration_s": 300
+                }
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 4
+        }
+      }
+    },
+    "D00916.t06": {
+      "example_id": "D00916.t06",
+      "family": "temporal_conflicts",
+      "template_id": "win.held.2",
+      "categories": [
+        "temporal_reference",
+        "conflicting_constraint",
+        "coreference",
+        "ood_pattern"
+      ],
+      "hard_sets": [
+        "hard_temporal",
+        "hard_contradiction",
+        "hard_unseen_pattern"
+      ],
+      "utterance": "Schedule that one at 10:00 for 5 minutes.",
+      "history": [
+        "One more thing - keep an eye on Zone Y from 12:00 to 13:00.",
+        "One more thing - take a look at Bell Tower from 09:00 to 09:30.",
+        "Sequence: the Zone Y monitoring, then the Bell Tower inspection once it.",
+        "Standing order - ground the swarm at 10:00 for 20 minutes.",
+        "Next up, Zone V needs a survey."
+      ],
+      "raw_model_output": "{\n  \"turn_id\": 6,\n  \"text\": \"Schedule that one at 10:00 for 5 minutes.\",\n  \"intent\": \"instruct\",\n  \"operation\": \"ADD\",\n  \"items\": [\n    {\n      \"action\": \"schedule\",\n      \"reference\": \"that one\",\n      \"temporal\": \"at 10:00\",\n      \"resource\": \"5 minutes\"\n    }\n  ],\n  \"confidence\": 0.95\n}",
+      "model_interpretation": {
+        "turn_id": 6,
+        "text": "Schedule that one at 10:00 for 5 minutes.",
+        "intent": "instruct",
+        "operation": "ADD",
+        "items": [
+          {
+            "action": "schedule",
+            "reference": "that one",
+            "temporal": "at 10:00",
+            "resource": "5 minutes"
+          }
+        ],
+        "confidence": 0.95
+      },
+      "gold_interpretation": {
+        "turn_id": 6,
+        "text": "Schedule that one at 10:00 for 5 minutes.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "reference": "that one",
+            "temporal": "at 10:00 for 5 minutes"
+          }
+        ]
+      },
+      "gold_validation": "INVALID_REQUEST",
+      "gold_conflicts": [
+        "temporal_conflict"
+      ],
+      "gold_operation": "ADD",
+      "gold_request": {
+        "turn_id": 6,
+        "operation": "ADD",
+        "payload": {
+          "new_temporal": [
+            {
+              "temporal_id": "TW-4",
+              "subject_id": "T-3",
+              "window": {
+                "start_s": 36000,
+                "duration_s": 300
+              }
+            }
+          ]
+        }
+      },
+      "gold_references": [
+        {
+          "expression": "that one",
+          "kind": "task",
+          "resolved_id": "T-3",
+          "candidates": []
+        }
+      ],
+      "system": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3",
+          "U-5-MINUTES"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_resources": [
+              {
+                "resource_id": "U-5-MINUTES",
+                "kind": "uav",
+                "name": "5 minutes",
+                "assigned_task_ids": [
+                  "T-3"
+                ]
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 5,
+          "added": [
+            "U-5-MINUTES"
+          ]
+        }
+      },
+      "cf_gold_interp_system_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "temporal_conflict"
+        ],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_temporal": [
+              {
+                "subject_id": "T-3",
+                "window": {
+                  "start_s": 36000,
+                  "duration_s": 300
+                }
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 4
+        }
+      },
+      "cf_model_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3",
+          "U-5-MINUTES"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_resources": [
+              {
+                "resource_id": "U-5-MINUTES",
+                "kind": "uav",
+                "name": "5 minutes",
+                "assigned_task_ids": [
+                  "T-3"
+                ]
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 5,
+          "added": [
+            "U-5-MINUTES"
+          ]
+        }
+      },
+      "cf_gold_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "temporal_conflict"
+        ],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_temporal": [
+              {
+                "subject_id": "T-3",
+                "window": {
+                  "start_s": 36000,
+                  "duration_s": 300
+                }
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 4
+        }
+      }
+    },
+    "D00918.t04": {
+      "example_id": "D00918.t04",
+      "family": "priority_strict",
+      "template_id": "prio.conv.1",
+      "categories": [
+        "priority_update",
+        "conflicting_constraint",
+        "coreference"
+      ],
+      "hard_sets": [
+        "hard_priority",
+        "hard_contradiction"
+      ],
+      "utterance": "Actually, make that priority 2.",
+      "history": [
+        "Patrol Sector 36; that one is the top priority.",
+        "Inspect Airship Hangar and rank it second.",
+        "One more thing - search Delta Field."
+      ],
+      "raw_model_output": "{\n  \"turn_id\": 4,\n  \"text\": \"Actually, make that priority 2.\",\n  \"intent\": \"revise\",\n  \"operation\": \"MODIFY\",\n  \"items\": [\n    {\n      \"action\": \"make\",\n      \"reference\": \"that\",\n      \"priority\": \"2\"\n    }\n  ],\n  \"confidence\": 0.95\n}",
+      "model_interpretation": {
+        "turn_id": 4,
+        "text": "Actually, make that priority 2.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "action": "make",
+            "reference": "that",
+            "priority": "2"
+          }
+        ],
+        "confidence": 0.95
+      },
+      "gold_interpretation": {
+        "turn_id": 4,
+        "text": "Actually, make that priority 2.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "action": "make",
+            "reference": "that",
+            "priority": "priority 2"
+          }
+        ]
+      },
+      "gold_validation": "INVALID_REQUEST",
+      "gold_conflicts": [
+        "priority_conflict"
+      ],
+      "gold_operation": "MODIFY",
+      "gold_request": {
+        "turn_id": 4,
+        "operation": "MODIFY",
+        "payload": {
+          "task_changes": [
+            {
+              "task_id": "T-3",
+              "priority": 2
+            }
+          ]
+        }
+      },
+      "gold_references": [
+        {
+          "expression": "that",
+          "kind": "task",
+          "resolved_id": "T-3",
+          "candidates": []
+        }
+      ],
+      "system": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_gold_interp_system_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_model_interp_gold_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_gold_interp_gold_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "D00919.t04": {
+      "example_id": "D00919.t04",
+      "family": "priority_strict",
+      "template_id": "prio.direct.1",
+      "categories": [
+        "priority_update",
+        "conflicting_constraint",
+        "coreference"
+      ],
+      "hard_sets": [
+        "hard_priority",
+        "hard_contradiction"
+      ],
+      "utterance": "Make that one priority level 2.",
+      "history": [
+        "Survey Relay Area; that one is the top priority.",
+        "Search Cable Mast; that one is second priority.",
+        "Zone V, survey it."
+      ],
+      "raw_model_output": "{\n  \"turn_id\": 4,\n  \"text\": \"Make that one priority level 2.\",\n  \"intent\": \"revise\",\n  \"operation\": \"MODIFY\",\n  \"items\": [\n    {\n      \"action\": \"make\",\n      \"reference\": \"that one\",\n      \"priority\": \"level 2\"\n    }\n  ],\n  \"confidence\": 0.95\n}",
+      "model_interpretation": {
+        "turn_id": 4,
+        "text": "Make that one priority level 2.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "action": "make",
+            "reference": "that one",
+            "priority": "level 2"
+          }
+        ],
+        "confidence": 0.95
+      },
+      "gold_interpretation": {
+        "turn_id": 4,
+        "text": "Make that one priority level 2.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "action": "make",
+            "reference": "that one",
+            "priority": "priority level 2"
+          }
+        ]
+      },
+      "gold_validation": "INVALID_REQUEST",
+      "gold_conflicts": [
+        "priority_conflict"
+      ],
+      "gold_operation": "MODIFY",
+      "gold_request": {
+        "turn_id": 4,
+        "operation": "MODIFY",
+        "payload": {
+          "task_changes": [
+            {
+              "task_id": "T-3",
+              "priority": 2
+            }
+          ]
+        }
+      },
+      "gold_references": [
+        {
+          "expression": "that one",
+          "kind": "task",
+          "resolved_id": "T-3",
+          "candidates": []
+        }
+      ],
+      "system": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_gold_interp_system_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_model_interp_gold_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_gold_interp_gold_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "D01112.t04": {
+      "example_id": "D01112.t04",
+      "family": "spatial",
+      "template_id": "con.held.3",
+      "categories": [
+        "conflicting_constraint",
+        "spatial_reference",
+        "ood_pattern"
+      ],
+      "hard_sets": [
+        "hard_contradiction",
+        "hard_unseen_pattern"
+      ],
+      "utterance": "Standing order - do not enter Sector 37.",
+      "history": [
+        "Zone V, patrol it.",
+        "We have a new zone, Sector 37.",
+        "Note that Zone V lies inside Sector 37."
+      ],
+      "raw_model_output": "{\n  \"turn_id\": 4,\n  \"text\": \"Standing order - do not enter Sector 37.\",\n  \"intent\": \"instruct\",\n  \"operation\": \"ADD\",\n  \"items\": [\n    {\n      \"action\": \"do not enter\",\n      \"target\": {\n        \"text\": \"Sector 37\",\n        \"kind_hint\": \"zone\",\n        \"declared\": true\n      }\n    }\n  ],\n  \"confidence\": 0.95\n}",
+      "model_interpretation": {
+        "turn_id": 4,
+        "text": "Standing order - do not enter Sector 37.",
+        "intent": "instruct",
+        "operation": "ADD",
+        "items": [
+          {
+            "action": "do not enter",
+            "target": {
+              "text": "Sector 37",
+              "kind_hint": "zone",
+              "declared": true
+            }
+          }
+        ],
+        "confidence": 0.95
+      },
+      "gold_interpretation": {
+        "turn_id": 4,
+        "text": "Standing order - do not enter Sector 37.",
+        "intent": "instruct",
+        "operation": "ADD",
+        "items": [
+          {
+            "target": {
+              "text": "Sector 37"
+            },
+            "constraint": "do not enter",
+            "negated": true
+          }
+        ]
+      },
+      "gold_validation": "INVALID_REQUEST",
+      "gold_conflicts": [
+        "constraint_conflict"
+      ],
+      "gold_operation": "ADD",
+      "gold_request": {
+        "turn_id": 4,
+        "operation": "ADD",
+        "payload": {
+          "new_constraints": [
+            {
+              "constraint_id": "C-1",
+              "kind": "avoid_zone",
+              "target": "Z-37"
+            }
+          ]
+        }
+      },
+      "gold_references": [],
+      "system": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "Z-37",
+          "T-2"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "ADD",
+          "payload": {
+            "new_tasks": [
+              {
+                "task_id": "T-2",
+                "action": "traverse",
+                "target": "Z-37"
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "added": [
+            "T-2"
+          ]
+        }
+      },
+      "cf_gold_interp_system_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "constraint_conflict"
+        ],
+        "resolved_ids": [
+          "Z-37",
+          "C-1"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "ADD",
+          "payload": {
+            "new_constraints": [
+              {
+                "constraint_id": "C-1",
+                "kind": "avoid_zone",
+                "target": "Z-37"
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 3
+        }
+      },
+      "cf_model_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "Z-37",
+          "T-2"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "ADD",
+          "payload": {
+            "new_tasks": [
+              {
+                "task_id": "T-2",
+                "action": "traverse",
+                "target": "Z-37"
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "added": [
+            "T-2"
+          ]
+        }
+      },
+      "cf_gold_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "constraint_conflict"
+        ],
+        "resolved_ids": [
+          "Z-37",
+          "C-1"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "ADD",
+          "payload": {
+            "new_constraints": [
+              {
+                "constraint_id": "C-1",
+                "kind": "avoid_zone",
+                "target": "Z-37"
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 3
+        }
+      }
+    },
+    "D01127.t06": {
+      "example_id": "D01127.t06",
+      "family": "temporal_conflicts",
+      "template_id": "win.held.3",
+      "categories": [
+        "temporal_reference",
+        "conflicting_constraint",
+        "coreference",
+        "ood_pattern"
+      ],
+      "hard_sets": [
+        "hard_temporal",
+        "hard_contradiction",
+        "hard_unseen_pattern"
+      ],
+      "utterance": "That runs at 10:00 for 5 minutes.",
+      "history": [
+        "Sector 34, check it from 12:00 to 13:00.",
+        "Cliff Station, scan it from 09:00 to 09:30.",
+        "Sequence: the Sector 34 inspection, then the Cliff Station survey after it.",
+        "Be advised: no flying at 10:00 for 20 minutes.",
+        "Go ahead and monitor Prairie Field."
+      ],
+      "raw_model_output": "{\n  \"turn_id\": 6,\n  \"text\": \"That runs at 10:00 for 5 minutes.\",\n  \"intent\": \"instruct\",\n  \"operation\": \"MODIFY\",\n  \"items\": [\n    {\n      \"action\": \"run\",\n      \"reference\": \"that\",\n      \"temporal\": \"10:00\",\n      \"resource\": \"5 minutes\"\n    }\n  ],\n  \"confidence\": 0.9\n}",
+      "model_interpretation": {
+        "turn_id": 6,
+        "text": "That runs at 10:00 for 5 minutes.",
+        "intent": "instruct",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "action": "run",
+            "reference": "that",
+            "temporal": "10:00",
+            "resource": "5 minutes"
+          }
+        ],
+        "confidence": 0.9
+      },
+      "gold_interpretation": {
+        "turn_id": 6,
+        "text": "That runs at 10:00 for 5 minutes.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "reference": "that",
+            "temporal": "at 10:00 for 5 minutes"
+          }
+        ]
+      },
+      "gold_validation": "INVALID_REQUEST",
+      "gold_conflicts": [
+        "temporal_conflict"
+      ],
+      "gold_operation": "ADD",
+      "gold_request": {
+        "turn_id": 6,
+        "operation": "ADD",
+        "payload": {
+          "new_temporal": [
+            {
+              "temporal_id": "TW-4",
+              "subject_id": "T-3",
+              "window": {
+                "start_s": 36000,
+                "duration_s": 300
+              }
+            }
+          ]
+        }
+      },
+      "gold_references": [
+        {
+          "expression": "that",
+          "kind": "task",
+          "resolved_id": "T-3",
+          "candidates": []
+        }
+      ],
+      "system": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3",
+          "U-5-MINUTES"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_resources": [
+              {
+                "resource_id": "U-5-MINUTES",
+                "kind": "uav",
+                "name": "5 minutes",
+                "assigned_task_ids": [
+                  "T-3"
+                ]
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 5,
+          "added": [
+            "U-5-MINUTES"
+          ]
+        }
+      },
+      "cf_gold_interp_system_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "temporal_conflict"
+        ],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_temporal": [
+              {
+                "subject_id": "T-3",
+                "window": {
+                  "start_s": 36000,
+                  "duration_s": 300
+                }
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 4
+        }
+      },
+      "cf_model_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3",
+          "U-5-MINUTES"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_resources": [
+              {
+                "resource_id": "U-5-MINUTES",
+                "kind": "uav",
+                "name": "5 minutes",
+                "assigned_task_ids": [
+                  "T-3"
+                ]
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 5,
+          "added": [
+            "U-5-MINUTES"
+          ]
+        }
+      },
+      "cf_gold_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "temporal_conflict"
+        ],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_temporal": [
+              {
+                "subject_id": "T-3",
+                "window": {
+                  "start_s": 36000,
+                  "duration_s": 300
+                }
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 4
+        }
+      }
+    },
+    "D01128.t04": {
+      "example_id": "D01128.t04",
+      "family": "priority_strict",
+      "template_id": "prio.conv.1",
+      "categories": [
+        "priority_update",
+        "conflicting_constraint",
+        "coreference"
+      ],
+      "hard_sets": [
+        "hard_priority",
+        "hard_contradiction"
+      ],
+      "utterance": "Actually, make that one priority level 2.",
+      "history": [
+        "Search Sector 36 and rank it first.",
+        "Inspect Customs House and rank it second.",
+        "Zone S (also known as sector sierra), survey it."
+      ],
+      "raw_model_output": "{\n  \"turn_id\": 4,\n  \"text\": \"Actually, make that one priority level 2.\",\n  \"intent\": \"revise\",\n  \"operation\": \"MODIFY\",\n  \"items\": [\n    {\n      \"action\": \"make\",\n      \"reference\": \"that one\",\n      \"priority\": \"level 2\"\n    }\n  ],\n  \"confidence\": 0.95\n}",
+      "model_interpretation": {
+        "turn_id": 4,
+        "text": "Actually, make that one priority level 2.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "action": "make",
+            "reference": "that one",
+            "priority": "level 2"
+          }
+        ],
+        "confidence": 0.95
+      },
+      "gold_interpretation": {
+        "turn_id": 4,
+        "text": "Actually, make that one priority level 2.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "action": "make",
+            "reference": "that one",
+            "priority": "priority level 2"
+          }
+        ]
+      },
+      "gold_validation": "INVALID_REQUEST",
+      "gold_conflicts": [
+        "priority_conflict"
+      ],
+      "gold_operation": "MODIFY",
+      "gold_request": {
+        "turn_id": 4,
+        "operation": "MODIFY",
+        "payload": {
+          "task_changes": [
+            {
+              "task_id": "T-3",
+              "priority": 2
+            }
+          ]
+        }
+      },
+      "gold_references": [
+        {
+          "expression": "that one",
+          "kind": "task",
+          "resolved_id": "T-3",
+          "candidates": []
+        }
+      ],
+      "system": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_gold_interp_system_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_model_interp_gold_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_gold_interp_gold_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "D01129.t04": {
+      "example_id": "D01129.t04",
+      "family": "priority_strict",
+      "template_id": "prio.conv.1",
+      "categories": [
+        "priority_update",
+        "conflicting_constraint",
+        "coreference",
+        "ood_lexical"
+      ],
+      "hard_sets": [
+        "hard_priority",
+        "hard_contradiction",
+        "hard_unseen_lexical"
+      ],
+      "utterance": "Actually, set this one p2.",
+      "history": [
+        "Make Zone Z number one - circle it.",
+        "Keep an eye on Salt Works and put it second.",
+        "Look for Sector 37."
+      ],
+      "raw_model_output": "{\n  \"turn_id\": 4,\n  \"text\": \"Actually, set this one p2.\",\n  \"intent\": \"revise\",\n  \"operation\": \"MODIFY\",\n  \"items\": [\n    {\n      \"action\": \"set\",\n      \"reference\": \"this one\",\n      \"priority\": \"p2\"\n    }\n  ],\n  \"confidence\": 0.9\n}",
+      "model_interpretation": {
+        "turn_id": 4,
+        "text": "Actually, set this one p2.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "action": "set",
+            "reference": "this one",
+            "priority": "p2"
+          }
+        ],
+        "confidence": 0.9
+      },
+      "gold_interpretation": {
+        "turn_id": 4,
+        "text": "Actually, set this one p2.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "action": "set",
+            "reference": "this one",
+            "priority": "p2"
+          }
+        ]
+      },
+      "gold_validation": "INVALID_REQUEST",
+      "gold_conflicts": [
+        "priority_conflict"
+      ],
+      "gold_operation": "MODIFY",
+      "gold_request": {
+        "turn_id": 4,
+        "operation": "MODIFY",
+        "payload": {
+          "task_changes": [
+            {
+              "task_id": "T-3",
+              "priority": 2
+            }
+          ]
+        }
+      },
+      "gold_references": [
+        {
+          "expression": "this one",
+          "kind": "task",
+          "resolved_id": "T-3",
+          "candidates": []
+        }
+      ],
+      "system": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_gold_interp_system_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_model_interp_gold_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "cf_gold_interp_gold_ctx": {
+        "operation": "MODIFY",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 4,
+          "operation": "MODIFY",
+          "payload": {
+            "task_changes": [
+              {
+                "task_id": "T-3",
+                "priority": 2
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 3,
+          "version_after": 4,
+          "changed": [
+            {
+              "object_id": "T-3",
+              "collection": "tasks",
+              "changes": [
+                {
+                  "path": "priority",
+                  "before": null,
+                  "after": 2
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "B2": {
+    "D00083.t03": {
+      "example_id": "D00083.t03",
+      "family": "task_duplication",
+      "template_id": "add.held.3",
+      "categories": [
+        "conflicting_constraint",
+        "ood_lexical",
+        "ood_pattern"
+      ],
+      "hard_sets": [
+        "hard_contradiction",
+        "hard_unseen_lexical",
+        "hard_unseen_pattern"
+      ],
+      "utterance": "Go ahead and take a look at Summit Field.",
+      "history": [
+        "Summit Field, examine it.",
+        "Go ahead and take a look at Zone Z."
+      ],
+      "raw_model_output": "{\n  \"turn_id\": 3,\n  \"text\": \"Go ahead and take a look at Summit Field.\",\n  \"intent\": \"instruct\",\n  \"operation\": \"ADD\",\n  \"items\": [\n    {\n      \"action\": \"take a look\",\n      \"target\": {\n        \"text\": \"Summit Field\",\n        \"kind_hint\": \"field\",\n        \"declared\": true\n      }\n    }\n  ],\n  \"confidence\": 0.95\n}",
+      "model_interpretation": {
+        "turn_id": 3,
+        "text": "Go ahead and take a look at Summit Field.",
+        "intent": "instruct",
+        "operation": "ADD",
+        "items": [
+          {
+            "action": "take a look",
+            "target": {
+              "text": "Summit Field",
+              "kind_hint": "field",
+              "declared": true
+            }
+          }
+        ],
+        "confidence": 0.95
+      },
+      "gold_interpretation": {
+        "turn_id": 3,
+        "text": "Go ahead and take a look at Summit Field.",
+        "intent": "instruct",
+        "operation": "ADD",
+        "items": [
+          {
+            "action": "take a look at",
+            "target": {
+              "text": "Summit Field"
+            }
+          }
+        ]
+      },
+      "gold_validation": "INVALID_REQUEST",
+      "gold_conflicts": [
+        "task_conflict"
+      ],
+      "gold_operation": "ADD",
+      "gold_request": {
+        "turn_id": 3,
+        "operation": "ADD",
+        "payload": {
+          "new_tasks": [
+            {
+              "task_id": "T-3",
+              "action": "inspect",
+              "target": "Z-SUMMIT"
+            }
+          ]
+        }
+      },
+      "gold_references": [],
+      "system": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "Z-SUMMIT",
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 3,
+          "operation": "ADD",
+          "payload": {
+            "new_tasks": [
+              {
+                "task_id": "T-3",
+                "action": "traverse",
+                "target": "Z-SUMMIT"
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 2,
+          "version_after": 3,
+          "added": [
+            "T-3"
+          ]
+        }
+      },
+      "cf_gold_interp_system_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "task_conflict"
+        ],
+        "resolved_ids": [
+          "Z-SUMMIT",
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 3,
+          "operation": "ADD",
+          "payload": {
+            "new_tasks": [
+              {
+                "task_id": "T-3",
+                "action": "inspect",
+                "target": "Z-SUMMIT"
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 2,
+          "version_after": 2
+        }
+      },
+      "cf_model_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "Z-SUMMIT",
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 3,
+          "operation": "ADD",
+          "payload": {
+            "new_tasks": [
+              {
+                "task_id": "T-3",
+                "action": "traverse",
+                "target": "Z-SUMMIT"
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 2,
+          "version_after": 3,
+          "added": [
+            "T-3"
+          ]
+        }
+      },
+      "cf_gold_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "task_conflict"
+        ],
+        "resolved_ids": [
+          "Z-SUMMIT",
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 3,
+          "operation": "ADD",
+          "payload": {
+            "new_tasks": [
+              {
+                "task_id": "T-3",
+                "action": "inspect",
+                "target": "Z-SUMMIT"
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 2,
+          "version_after": 2
+        }
+      }
+    },
+    "D00917.t06": {
+      "example_id": "D00917.t06",
+      "family": "temporal_conflicts",
+      "template_id": "win.held.3",
+      "categories": [
+        "temporal_reference",
+        "conflicting_constraint",
+        "coreference",
+        "ood_pattern"
+      ],
+      "hard_sets": [
+        "hard_temporal",
+        "hard_contradiction",
+        "hard_unseen_pattern"
+      ],
+      "utterance": "This one runs at 10:00 for 5 minutes.",
+      "history": [
+        "Next up, Sector 34 needs a patrol from 12:00 to 13:00.",
+        "Next up, Marina Terminal needs an inspection from 09:00 to 09:30.",
+        "Hold the Marina Terminal inspection until after the Sector 34 patrol is done.",
+        "Be advised: no flights at 10:00 for 20 minutes.",
+        "Lagoon Area, search it."
+      ],
+      "raw_model_output": "{\n  \"turn_id\": 6,\n  \"text\": \"This one runs at 10:00 for 5 minutes.\",\n  \"intent\": \"instruct\",\n  \"operation\": \"ADD\",\n  \"items\": [\n    {\n      \"action\": \"run\",\n      \"temporal\": \"at 10:00\",\n      \"resource\": \"this one\",\n      \"extra\": {\n        \"duration\": \"5 minutes\"\n      }\n    }\n  ],\n  \"confidence\": 0.9\n}",
+      "model_interpretation": {
+        "turn_id": 6,
+        "text": "This one runs at 10:00 for 5 minutes.",
+        "intent": "instruct",
+        "operation": "ADD",
+        "items": [
+          {
+            "action": "run",
+            "temporal": "at 10:00",
+            "resource": "this one",
+            "extra": {
+              "duration": "5 minutes"
+            }
+          }
+        ],
+        "confidence": 0.9
+      },
+      "gold_interpretation": {
+        "turn_id": 6,
+        "text": "This one runs at 10:00 for 5 minutes.",
+        "intent": "revise",
+        "operation": "MODIFY",
+        "items": [
+          {
+            "reference": "this one",
+            "temporal": "at 10:00 for 5 minutes"
+          }
+        ]
+      },
+      "gold_validation": "INVALID_REQUEST",
+      "gold_conflicts": [
+        "temporal_conflict"
+      ],
+      "gold_operation": "ADD",
+      "gold_request": {
+        "turn_id": 6,
+        "operation": "ADD",
+        "payload": {
+          "new_temporal": [
+            {
+              "temporal_id": "TW-4",
+              "subject_id": "T-3",
+              "window": {
+                "start_s": 36000,
+                "duration_s": 300
+              }
+            }
+          ]
+        }
+      },
+      "gold_references": [
+        {
+          "expression": "this one",
+          "kind": "task",
+          "resolved_id": "T-3",
+          "candidates": []
+        }
+      ],
+      "system": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "U-THIS-ONE"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_resources": [
+              {
+                "resource_id": "U-THIS-ONE",
+                "kind": "uav",
+                "name": "this one"
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 5,
+          "added": [
+            "U-THIS-ONE"
+          ]
+        }
+      },
+      "cf_gold_interp_system_ctx": {
+        "operation": "MODIFY",
+        "validation": "NEEDS_CLARIFICATION",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "reference_conflict"
+        ],
+        "resolved_ids": [],
+        "request": {
+          "turn_id": 6,
+          "operation": "MODIFY",
+          "resolution": "NEEDS_CLARIFICATION",
+          "clarification": "Which task do you mean by 'this one': the patrol of Sector 34 [T-1] or the inspect of Marina Terminal [T-2] or the search of Lagoon Area [T-3]?",
+          "conflicts": [
+            {
+              "type": "reference_conflict",
+              "subject_ids": [
+                "T-1",
+                "T-2",
+                "T-3"
+              ],
+              "detail": "'this one' has 3 candidate tasks"
+            }
+          ]
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 4
+        }
+      },
+      "cf_model_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "VALID",
+        "transition": "COMMITTED",
+        "conflicts": [],
+        "resolved_ids": [
+          "U-THIS-ONE"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_resources": [
+              {
+                "resource_id": "U-THIS-ONE",
+                "kind": "uav",
+                "name": "this one"
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 5,
+          "added": [
+            "U-THIS-ONE"
+          ]
+        }
+      },
+      "cf_gold_interp_gold_ctx": {
+        "operation": "ADD",
+        "validation": "INVALID_REQUEST",
+        "transition": "NOT_APPLIED",
+        "conflicts": [
+          "temporal_conflict"
+        ],
+        "resolved_ids": [
+          "T-3"
+        ],
+        "request": {
+          "turn_id": 6,
+          "operation": "ADD",
+          "payload": {
+            "new_temporal": [
+              {
+                "subject_id": "T-3",
+                "window": {
+                  "start_s": 36000,
+                  "duration_s": 300
+                }
+              }
+            ]
+          }
+        },
+        "diff": {
+          "version_before": 4,
+          "version_after": 4
+        }
+      }
+    }
+  }
+}
